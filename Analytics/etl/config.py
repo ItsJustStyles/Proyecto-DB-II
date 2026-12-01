@@ -13,12 +13,17 @@ ETL_DB_PASSWORD = os.environ["ETL_DB_PASSWORD"]
 # Rutas:
 DATOS_DIR = os.getenv("DATOS_DIR", "/datos")
 CRUDOS_DIR = os.path.join(DATOS_DIR, "crudos")
+STAGING_DIR = os.path.join(DATOS_DIR, "staging")
+WAREHOUSE_DIR = os.path.join(DATOS_DIR, "warehouse")
+CUARENTENA_DIR = os.path.join(DATOS_DIR, "cuarentena")
+
 CHECKPOINT_PATH = os.path.join(DATOS_DIR, "checkpoint", "extraccion.json")
+TRANSFORM_CHECKPOINT_PATH = os.path.join(DATOS_DIR, "checkpoint", "transformacion.json")
 
 # Ejecucion:
 JDBC_JAR = "/opt/jars/postgresql.jar"
 SPARK_MASTER = "local[2]"
 ZONA_HORARIA = "UTC"
 LOCK_TIMEOUT = "30s"
-ADVISORY_LOCK_ID = 2026001  # evita dos extracciones a la vez
-FALLAR_ANTES_DE_PUBLICAR = os.getenv("FALLAR_ANTES_DE_PUBLICAR") == "1"  # solo pruebas
+ADVISORY_LOCK_ID = 2026001
+FALLAR_ANTES_DE_PUBLICAR = os.getenv("FALLAR_ANTES_DE_PUBLICAR") == "1"
