@@ -37,6 +37,7 @@ services:
       - -user=${DB_USER}
       - -password=${DB_PASSWORD}
       - -placeholders.medicitas_app_password=${MEDICITAS_APP_PASSWORD}
+      - -placeholders.etl_password=${ETL_DB_PASSWORD}
       - -baselineOnMigrate=true
       - migrate
     volumes:
@@ -59,7 +60,7 @@ services:
   app:
     build: ./App/Backend
     environment:
-      DATABASE_URL: postgresql://medicitas_app:${MEDICITAS_APP_PASSWORD}@db:{DB_PORT}/${DB_NAME}
+      DATABASE_URL: postgresql://medicitas_app:${MEDICITAS_APP_PASSWORD}@db:${DB_PORT}/${DB_NAME}
       REDIS_URL: redis://redis:6379/0
       CACHE_TTL_SECONDS: ${CACHE_TTL_SECONDS}
       OIDC_ISSUER: ${KEYCLOAK_PUBLIC_URL}/realms/${KEYCLOAK_REALM}
@@ -106,6 +107,7 @@ services:
       - -user=${DB_USER}
       - -password=${DB_PASSWORD}
       - -placeholders.medicitas_app_password=${MEDICITAS_APP_PASSWORD}
+      - -placeholders.etl_password=${ETL_DB_PASSWORD}
       - -locations=filesystem:/flyway/sql,filesystem:/flyway/tests
       - -baselineOnMigrate=true
       - migrate
@@ -136,18 +138,16 @@ services:
         condition: service_completed_successfully
 
   # Analisis:
-
   etl:
     build: ./Analytics
     profiles: ["etl"]
     environment:
       DB_HOST: db
       DB_NAME: ${DB_NAME}
-      DB_USER: ${DB_USER}
       DB_PORT: ${DB_PORT}
-      DB_PASSWORD: ${DB_PASSWORD}
+      ETL_DB_PASSWORD: ${ETL_DB_PASSWORD}
     volumes:
-      - etl_datos:/elt_datos
+      - etl_datos:/datos
     depends_on:
       flyway:
         condition: service_completed_successfully
