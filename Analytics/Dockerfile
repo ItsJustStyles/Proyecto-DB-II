@@ -11,4 +11,4 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY etl .
 
-CMD ["python", "extract.py"]
+CMD ["python", "run_etl.py"] 
