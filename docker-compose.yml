@@ -152,6 +152,53 @@ services:
       flyway:
         condition: service_completed_successfully
 
+  etl-worker:
+    build: ./Analytics
+    container_name: medicitas_etl_runner
+    entrypoint: ["tail", "-f", "/dev/null"]
+    environment:
+      DB_HOST: db
+      DB_NAME: ${DB_NAME}
+      DB_PORT: ${DB_PORT}
+      ETL_DB_PASSWORD: ${ETL_DB_PASSWORD}
+      DATOS_DIR: /datos
+      HIVE_METASTORE_URI: ${HIVE_METASTORE_URI:-}
+    volumes:
+      - etl_datos:/datos
+    depends_on:
+      flyway:
+        condition: service_completed_successfully
+
+  airflow:
+    image: apache/airflow:2.10.3-python3.11
+    container_name: medicitas_airflow
+    user: root
+    environment:
+      AIRFLOW__CORE__EXECUTOR: SequentialExecutor
+      AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+      AIRFLOW__WEBSERVER__SECRET_KEY: ${AIRFLOW_SECRET_KEY}
+      _AIRFLOW_WWW_USER_CREATE: "True"
+      _AIRFLOW_WWW_USER_USERNAME: ${AIRFLOW_ADMIN_USER}
+      _AIRFLOW_WWW_USER_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD}
+    command: >
+          bash -c "
+          if [ ! -f /usr/local/bin/docker ]; then
+            curl -fsSL https://download.docker.com/linux/static/stable/x86_64/docker-27.3.1.tgz | tar -xz --strip-components=1 -C /usr/local/bin docker/docker;
+          fi &&
+          airflow db migrate &&
+          (airflow users create --username ${AIRFLOW_ADMIN_USER} --password ${AIRFLOW_ADMIN_PASSWORD} --firstname Admin --lastname MediCitas --role Admin --email admin@medicitas.local ||
+          airflow users reset-password --username ${AIRFLOW_ADMIN_USER} --password ${AIRFLOW_ADMIN_PASSWORD}) &&
+          airflow standalone
+          "
+    ports:
+      - "${AIRFLOW_PORT:-8082}:8080"
+    volumes:
+      - ./Analytics/dags:/opt/airflow/dags
+      - etl_datos:/datos
+      - /var/run/docker.sock:/var/run/docker.sock
+    depends_on:
+      - etl-worker
+
 volumes:
   MediCitasData:
   etl_datos:
