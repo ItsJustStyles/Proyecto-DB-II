@@ -138,20 +138,6 @@ services:
         condition: service_completed_successfully
 
   # Analisis:
-  etl:
-    build: ./Analytics
-    profiles: ["etl"]
-    environment:
-      DB_HOST: db
-      DB_NAME: ${DB_NAME}
-      DB_PORT: ${DB_PORT}
-      ETL_DB_PASSWORD: ${ETL_DB_PASSWORD}
-    volumes:
-      - etl_datos:/datos
-    depends_on:
-      flyway:
-        condition: service_completed_successfully
-
   etl-worker:
     build: ./Analytics
     container_name: medicitas_etl_runner
