@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from .routers import admin, agenda, auditoria, citas, notas, pacientes
+from .routers import admin, agenda, auditoria, citas, notas, pacientes, auth_proxy
 from .tenancy import TenantGuardError
 from . import db, cache
 
@@ -32,6 +32,7 @@ app.include_router(pacientes.router)
 app.include_router(citas.router)
 app.include_router(notas.router)
 app.include_router(agenda.router)
+app.include_router(auth_proxy.router, prefix="/api/v1")
 
 @app.get("/health", tags=["operacion"], summary="Estado del servicio (publico)")
 async def health():
