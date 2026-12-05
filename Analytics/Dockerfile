@@ -9,6 +9,11 @@ ADD https://repo1.maven.org/maven2/org/postgresql/postgresql/42.7.4/postgresql-4
 WORKDIR /opt/etl
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
-COPY etl .
 
-CMD ["python", "run_etl.py"] 
+ENV SPARK_HOME=/usr/local/lib/python3.12/site-packages/pyspark
+
+COPY etl .
+COPY bin /opt/medicitas/bin
+RUN chmod +x /opt/medicitas/bin/start-thrift-server.sh
+
+CMD ["python", "run_etl.py"]

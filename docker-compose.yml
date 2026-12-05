@@ -140,6 +140,7 @@ services:
   # Analisis:
   etl-worker:
     build: ./Analytics
+    image: medicitas-analytics:4.3.0
     container_name: medicitas_etl_runner
     entrypoint: ["tail", "-f", "/dev/null"]
     environment:
@@ -148,6 +149,7 @@ services:
       DB_PORT: ${DB_PORT}
       ETL_DB_PASSWORD: ${ETL_DB_PASSWORD}
       DATOS_DIR: /datos
+      DW_DATABASE: ${DW_DATABASE:-medicitas_dw}
       HIVE_METASTORE_URI: ${HIVE_METASTORE_URL}
     volumes:
       - etl_datos:/datos
@@ -235,6 +237,32 @@ services:
       default:
         aliases:
           - hive-metastore
+
+  # Endpoint JDBC/ODBC para Superset y otros clientes SQL.
+  spark-thrift-server:
+    build: ./Analytics
+    image: medicitas-analytics:4.3.0
+    container_name: medicitas_spark_thrift_server
+    entrypoint: ["/opt/medicitas/bin/start-thrift-server.sh"]
+    environment:
+      DATOS_DIR: /datos
+      HIVE_METASTORE_URI: ${HIVE_METASTORE_URL}
+      SPARK_MASTER: local[2]
+      SPARK_THRIFT_BIND_HOST: 0.0.0.0
+      SPARK_THRIFT_PORT: 10000
+    volumes:
+      - etl_datos:/datos
+    ports:
+      - "127.0.0.1:${SPARK_THRIFT_PORT:-10000}:10000"
+    depends_on:
+      hive_metastore:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/10000'"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
 
 volumes:
   MediCitasData:
