@@ -185,6 +185,22 @@ services:
     depends_on:
       - etl-worker
 
+  # Catalogo del warehouse (Hive Metastore).
+  metastore_db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${METASTORE_USER}
+      POSTGRES_PASSWORD: ${METASTORE_DB_PASSWORD}
+      POSTGRES_DB: ${METASTORE_DB_NAME}
+    volumes:
+      - metastore_dbdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${METASTORE_USER} -d ${METASTORE_DB_NAME}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
 volumes:
   MediCitasData:
   etl_datos:
+  metastore_dbdata:
