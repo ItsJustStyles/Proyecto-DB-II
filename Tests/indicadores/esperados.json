@@ -1,0 +1,28 @@
+{
+  "_nota": "Valores calculados A MANO a partir de datos_control (ver tabla en la guia). No se generan con las consultas que se prueban. Las fracciones se escriben sin simplificar para poder revisarlas.",
+  "total_citas": 15,
+  "estados": {
+    "1|2026-11": {"ATENDIDA": 2, "AUSENTE": 1, "CANCELADA": 1, "REPROGRAMADA": 1, "RESERVADA": 1},
+    "1|2026-12": {"ATENDIDA": 3},
+    "2|2026-11": {"AUSENTE": 2, "CANCELADA": 1},
+    "3|2026-11": {"RESERVADA": 1, "REPROGRAMADA": 1},
+    "3|2026-12": {"REPROGRAMADA": 1}
+  },
+  "ausentismo": {
+    "1|2026-11": "1/3", "1|2026-12": "0/3", "2|2026-11": "2/2",
+    "3|2026-11": null,  "3|2026-12": null
+  },
+  "cancelacion": {
+    "1|2026-11": "1/5", "1|2026-12": "0/3", "2|2026-11": "1/3",
+    "3|2026-11": "0/1", "3|2026-12": null
+  },
+  "anticipacion": {
+    "1|2026-11": "254/5", "1|2026-12": "72/3", "2|2026-11": "68/3",
+    "3|2026-11": "50/1",  "3|2026-12": null
+  },
+  "por_profesional_clinica1_2026-11": {
+    "Dra. Mora": {"ausentismo": "1/3", "cancelacion": "0/3", "anticipacion": "144/3"},
+    "Dr. Rojas": {"ausentismo": null,  "cancelacion": "1/2", "anticipacion": "110/2"}
+  },
+  "periodo_vacio": "1|2027-01"
+}
