@@ -1,0 +1,32 @@
+<?xml version="1.0"?>
+<configuration>
+  <property>
+    <name>javax.jdo.option.ConnectionURL</name>
+    <value>jdbc:postgresql://metastore_db:5432/__METASTORE_DB_NAME__</value>
+  </property>
+  <property>
+    <name>javax.jdo.option.ConnectionDriverName</name>
+    <value>org.postgresql.Driver</value>
+  </property>
+  <property>
+    <name>javax.jdo.option.ConnectionUserName</name>
+    <value>__METASTORE_USER__</value>
+  </property>
+  <property>
+    <name>javax.jdo.option.ConnectionPassword</name>
+    <value>__METASTORE_DB_PASSWORD__</value>
+  </property>
+  <!-- Misma ruta que usa el ETL (WAREHOUSE_DIR) -->
+  <property>
+    <name>hive.metastore.warehouse.dir</name>
+    <value>/datos/warehouse</value>
+  </property>
+  <property>
+    <name>hive.metastore.schema.verification</name>
+    <value>true</value>
+  </property>
+  <property>
+    <name>datanucleus.schema.autoCreateAll</name>
+    <value>false</value>
+  </property>
+</configuration>

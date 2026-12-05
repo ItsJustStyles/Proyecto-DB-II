@@ -148,7 +148,7 @@ services:
       DB_PORT: ${DB_PORT}
       ETL_DB_PASSWORD: ${ETL_DB_PASSWORD}
       DATOS_DIR: /datos
-      HIVE_METASTORE_URI: ${HIVE_METASTORE_URI:-}
+      HIVE_METASTORE_URI: ${HIVE_METASTORE_URL}
     volumes:
       - etl_datos:/datos
     depends_on:
@@ -199,6 +199,42 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  hive_metastore:
+    build: ./Infraestructura/hive
+    user: root  # puede crear carpetas en /datos/warehouse
+    environment:
+      SERVICE_NAME: metastore
+      DB_DRIVER: postgres
+      IS_RESUME: "true"
+      METASTORE_USER: ${METASTORE_USER}
+      METASTORE_DB_NAME: ${METASTORE_DB_NAME}
+      METASTORE_DB_PASSWORD: ${METASTORE_DB_PASSWORD}
+    entrypoint:
+      - bash
+      - -c
+      - >
+        sed -e "s|__METASTORE_USER__|$$METASTORE_USER|"
+        -e "s|__METASTORE_DB_NAME__|$$METASTORE_DB_NAME|"
+        -e "s|__METASTORE_DB_PASSWORD__|$$METASTORE_DB_PASSWORD|"
+        /opt/hive/conf/hive-site.xml.tpl > /opt/hive/conf/hive-site.xml &&
+        (schematool -dbType postgres -info > /dev/null 2>&1 || schematool -dbType postgres -initSchema) &&
+        exec /entrypoint.sh
+    volumes:
+      - etl_datos:/datos
+    depends_on:
+      metastore_db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/9083'"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 40s
+    networks:
+      default:
+        aliases:
+          - hive-metastore
 
 volumes:
   MediCitasData:
