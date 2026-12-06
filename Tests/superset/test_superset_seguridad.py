@@ -1,11 +1,12 @@
-"""Pruebas de seguridad de Superset (CA6/CA7: OIDC, roles, RLS, SQL Lab, cache).
+"""Pruebas de seguridad y aislamiento de Superset (E2-10, CA1 y CA7).
 
 Ejecutar con el stack levantado (gateway en http://localhost):
     python Tests/superset/test_superset_seguridad.py
 
 Verifica: login OIDC con Keycloak, sincronizacion de roles por grupo, aislamiento
-por clinica (RLS), filtros manipulados, acceso directo a datasets, SQL Lab,
-reutilizacion de cache y persistencia de los assets tras reiniciar Superset.
+por clinica (RLS) en todos los indicadores, filtros manipulados, acceso directo
+y bloqueos de edicion sobre datasets/RLS/conexiones, ausencia de PII de pacientes,
+SQL Lab bloqueado, reutilizacion de cache y persistencia de assets tras reinicio.
 """
 import html
 import os
@@ -130,7 +131,7 @@ class Cliente:
 
 
 def resultado(respuesta):
-    """Devuelve (sql, filas) del primer query del chart/data."""
+    """Devuelve (sql, filas, is_cached) del primer query del chart/data."""
     if respuesta.status_code != 200:
         raise RuntimeError(f"La consulta devolvio {respuesta.status_code}: {respuesta.text[:300]}")
     consulta = respuesta.json()["result"][0]
@@ -153,7 +154,7 @@ def esperar_superset(segundos=180):
 
 
 def main():
-    print("=== Seguridad de Superset (OIDC + RLS) ===")
+    print("=== Seguridad y Aislamiento de Superset (E2-10, CA1, CA7) ===")
     admin1 = Cliente()
     admin2 = Cliente()
     plataforma = Cliente()
@@ -186,6 +187,9 @@ def main():
         datasets1 == DATASETS_ESPERADOS,
         str(sorted(datasets1)),
     )
+    datasets_by_name = {
+        d["table_name"]: d["id"] for d in admin1.api("/dataset/").json()["result"]
+    }
     dataset = next(
         d for d in admin1.api("/dataset/").json()["result"]
         if d["table_name"] == "citas_por_estado"
@@ -315,7 +319,62 @@ def main():
         f"{anonimo.status_code}",
     )
 
-    # Persistencia: los assets y los datos siguen ahí despues de reiniciar Superset
+    # 19b. RLS aplicado en los cuatro indicadores (ningun indicador filtra otras clinicas)
+    for ind_name, metricas in (
+        ("tasa_ausentismo", ["SUM(ausentes)"]),
+        ("tasa_cancelacion", ["SUM(canceladas)"]),
+        ("anticipacion_promedio", ["SUM(horas_total)"]),
+    ):
+        _, filas_ind, _ = resultado(
+            admin1.datos_grafico(datasets_by_name[ind_name], metricas, ["clinica_id"])
+        )
+        verificar(
+            f"19b. RLS en indicador '{ind_name}': admin1 solo ve clinica 1",
+            clinicas(filas_ind).issubset({1}),
+            str(clinicas(filas_ind)),
+        )
+
+    # 19c-19e. Cuenta de clinica no puede editar datasets, reglas RLS ni conexiones (E2-10)
+    edit_ds = admin1.api(
+        f"/dataset/{dataset['id']}",
+        metodo="PUT",
+        cuerpo={"description": "intento no autorizado"},
+    )
+    verificar(
+        "19c. Cuenta de clinica no puede modificar datasets",
+        edit_ds.status_code in (401, 403, 404, 422),
+        f"{edit_ds.status_code}",
+    )
+
+    rls_api = admin1.api("/rowlevelsecurity/")
+    verificar(
+        "19d. Cuenta de clinica no accede a administracion de reglas RLS",
+        rls_api.status_code in (401, 403, 404),
+        f"{rls_api.status_code}",
+    )
+
+    db_api = admin1.api("/database/")
+    verificar(
+        "19e. Cuenta de clinica no lista ni edita conexiones de base de datos",
+        db_api.status_code in (401, 403, 404) or db_api.json().get("count", 0) == 0,
+        f"{db_api.status_code}",
+    )
+
+    # 19f. Privacidad (E2-10): ninguna columna de PII de pacientes expuesta en datasets
+    pii_prohibidas = {"paciente", "cedula", "identificacion", "telefono", "correo", "email", "notas"}
+    cols_expuestas = set()
+    for ds_id in datasets_by_name.values():
+        meta = admin1.api(f"/dataset/{ds_id}").json().get("result", {})
+        for col in meta.get("columns", []):
+            cols_expuestas.add(col.get("column_name", "").lower())
+    fugas_pii = sorted(c for c in cols_expuestas if any(p in c for p in pii_prohibidas))
+    verificar(
+        "19f. Privacidad: los datasets analiticos no exponen PII ni notas de pacientes",
+        not fugas_pii,
+        f"Columnas sensibles detectadas: {fugas_pii}",
+    )
+
+    # Persistencia: los assets y los datos siguen ahi despues de reiniciar Superset
     dashboards_antes = sorted(
         d["id"] for d in admin1.api("/dashboard/").json()["result"]
     )
