@@ -1,6 +1,6 @@
 # Prueba de persistencia de catalogo y warehouse tras reinicio (CA1, E2-7, E2-11).
 # Ejecutar desde la raiz del proyecto:
-#   powershell -ExecutionPolicy Bypass -File Tests\test_ca1_instalacion.ps1
+#   powershell -ExecutionPolicy Bypass -File tests\analytics\test_ca1_instalacion.ps1
 #
 # Requisitos: stack levantado (metastore_db, hive_metastore, spark-thrift-server, superset).
 

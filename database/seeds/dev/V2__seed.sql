@@ -2,7 +2,7 @@
 
 DO $$
 DECLARE
-    -- keycloak_sub de cada usuario = "id" del usuario en keycloak/medicitas-realm.json.
+    -- keycloak_sub de cada usuario = "id" del usuario en infra/keycloak/medicitas-realm.json.
     -- Si cambia el realm, solo hay que ajustar estas constantes.
     c_sub_plataforma      constant uuid := '00000000-0000-4000-8000-000000000001';  -- plataforma
     c_sub_admin_norte     constant uuid := '00000000-0000-4000-8000-000000000011';  -- admin1

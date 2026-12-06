@@ -1,5 +1,5 @@
 # Prueba de Spark Thrift Server. Ejecutar desde la raiz del proyecto:
-#   powershell -ExecutionPolicy Bypass -File Tests\test_thrift_server.ps1
+#   powershell -ExecutionPolicy Bypass -File tests\analytics\test_thrift_server.ps1
 # Antes:
 #   docker compose up --build -d etl-worker metastore_db hive_metastore spark-thrift-server
 #   docker compose exec etl-worker python run_etl.py

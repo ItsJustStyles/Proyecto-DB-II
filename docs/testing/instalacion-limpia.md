@@ -7,15 +7,15 @@ Ejecutar desde la raíz del proyecto, en PowerShell.
 | Archivo | Para qué sirve |
 |---|---|
 | `docker-compose.yml` | Define los servicios, volúmenes persistentes (`metastore_dbdata`, `etl_datos`, `superset_dbdata`) y jobs de inicialización. |
-| `Infraestructura/Superset/bootstrap.py` | Importa de forma idempotente la conexión, los 5 datasets, los 5 gráficos, el dashboard, los roles y las reglas RLS. |
-| `Tests/test_ca1_instalacion.ps1` | Verifica salud de servicios, DAG en Airflow, consulta SQL al warehouse real (`medicitas_dw`) y persistencia tras reiniciar Metastore y Spark Thrift Server. |
-| `Tests/test_superset.ps1` | Complementa CA1 reiniciando el contenedor `superset` y verificando que los dashboards y gráficos siguen accesibles. |
+| `infra/superset/bootstrap.py` | Importa de forma idempotente la conexión, los 5 datasets, los 5 gráficos, el dashboard, los roles y las reglas RLS. |
+| `tests/analytics/test_ca1_instalacion.ps1` | Verifica salud de servicios, DAG en Airflow, consulta SQL al warehouse real (`medicitas_dw`) y persistencia tras reiniciar Metastore y Spark Thrift Server. |
+| `tests/superset/test_superset_seguridad.ps1` | Complementa CA1 reiniciando el contenedor `superset` y verificando que los dashboards y gráficos siguen accesibles. |
 
 ## 1. Levantar y correr la prueba
 
 ```powershell
 docker compose up --build -d
-powershell -ExecutionPolicy Bypass -File Tests\test_ca1_instalacion.ps1
+powershell -ExecutionPolicy Bypass -File tests\analytics\test_ca1_instalacion.ps1
 ```
 
 La prueba consulta `medicitas_dw` mediante Spark Thrift Server (`pyhive`), reinicia de forma escalonada `hive_metastore` y `spark-thrift-server`, y verifica que una sesión nueva conserva las tablas registradas y sus conteos exactos sin vistas temporales ni pérdida de datos.
@@ -37,7 +37,7 @@ Cinco líneas `[PASA]` y al final `Todo paso.`
 Para completar la comprobación de CA1 sobre la capa visual (que Superset conserva su configuración, datasets y dashboard tras reiniciar el servicio):
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File Tests\test_superset.ps1
+powershell -ExecutionPolicy Bypass -File tests\superset\test_superset_seguridad.ps1
 ```
 
 ## Si falla

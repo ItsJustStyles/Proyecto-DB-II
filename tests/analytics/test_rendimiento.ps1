@@ -5,7 +5,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$repoRoot = Split-Path $PSScriptRoot -Parent
+$repoRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 
 Write-Host "1. Copiando y ejecutando generar_datos.py ($Citas citas, semilla=$Semilla)..."
 $genLocal = Get-ChildItem -Path $repoRoot -Recurse -Filter "generar_datos.py" | Select-Object -First 1 -ExpandProperty FullName
@@ -16,8 +16,8 @@ Write-Host "2. Copiando y ejecutando medir_rendimiento.py ($Repeticiones repetic
 Get-Content -Raw -Encoding utf8 "$PSScriptRoot\medir_rendimiento.py" | docker exec -i medicitas_etl_runner sh -c "cat > /tmp/medir_rendimiento.py"
 docker exec medicitas_etl_runner python /tmp/medir_rendimiento.py --repeticiones $Repeticiones --clinica-id 1 --anio 2026 --salida-dir /datos/evidencias
 
-Write-Host "3. Exportando resultados a Evidencias/..."
-$evidenciasDir = Join-Path $repoRoot "Evidencias"
+Write-Host "3. Exportando resultados a docs/evidence/..."
+$evidenciasDir = Join-Path $repoRoot "docs\evidence"
 New-Item -ItemType Directory -Force -Path $evidenciasDir | Out-Null
 
 docker exec medicitas_etl_runner cat /datos/evidencias/e2_12_mediciones_crudas.csv | Set-Content -Encoding utf8 "$evidenciasDir\e2_12_mediciones_crudas.csv"

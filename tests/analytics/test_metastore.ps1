@@ -1,12 +1,12 @@
 # Prueba del Hive Metastore. Ejecutar desde la raiz del proyecto:
-#   powershell -ExecutionPolicy Bypass -File Tests\test_metastore.ps1
+#   powershell -ExecutionPolicy Bypass -File tests\analytics\test_metastore.ps1
 # Antes: docker compose up --build -d metastore_db hive_metastore
 #        docker compose build etl-worker
 
 # Constantes
 $ESPERA_MAX_SEG = 240
 $URI = "thrift://hive-metastore:9083"
-$SCRIPT_SPARK = Join-Path $PSScriptRoot "prueba_metastore_spark.py"
+$SCRIPT_SPARK = Join-Path $PSScriptRoot "metastore\prueba_metastore_spark.py"
 $BASE_PRUEBA = "prueba_metastore"
 # Deben coincidir con METASTORE_USER y METASTORE_DB_NAME del .env
 $USUARIO_DB = "metastore"

@@ -12,7 +12,7 @@ El primer arranque de `hive_metastore` puede tardar uno o dos minutos: descarga 
 ## 2. Correr el test
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File Tests\test_metastore.ps1
+powershell -ExecutionPolicy Bypass -File tests\analytics\test_metastore.ps1
 ```
 
 Si `METASTORE_USER` o `METASTORE_DB_NAME` del `.env` no son `metastore`, cambiar las constantes `$USUARIO_DB` y `$NOMBRE_DB` al inicio del script.

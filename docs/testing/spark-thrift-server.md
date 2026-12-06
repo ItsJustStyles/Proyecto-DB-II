@@ -67,7 +67,7 @@ jdbc:hive2://spark-thrift-server:10000/medicitas_dw
 ## 3. Ejecutar la prueba reproducible
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File Tests\test_thrift_server.ps1
+powershell -ExecutionPolicy Bypass -File tests\analytics\test_thrift_server.ps1
 ```
 
 La prueba verifica ocho condiciones:
@@ -83,7 +83,7 @@ La prueba verifica ocho condiciones:
 
 ## 4. Por qué existe el launcher
 
-La imagen usa el paquete PySpark instalado con `pip`, que no incluye `sbin/start-thriftserver.sh` de la distribución oficial de Apache Spark. `Analytics/bin/start-thrift-server.sh` ejecuta directamente la clase oficial:
+La imagen usa el paquete PySpark instalado con `pip`, que no incluye `sbin/start-thriftserver.sh` de la distribución oficial de Apache Spark. `analytics/bin/start-thrift-server.sh` ejecuta directamente la clase oficial:
 
 ```text
 org.apache.spark.sql.hive.thriftserver.HiveThriftServer2

@@ -1,6 +1,6 @@
 # Prueba de la extraccion (CA4: corte, punto de control y recuperacion).
 # Ejecutar desde la raiz:
-#   powershell -ExecutionPolicy Bypass -File Tests\test_extract.ps1
+#   powershell -ExecutionPolicy Bypass -File tests\analytics\test_extract.ps1
 $SQL_TOCAR_CITA = "UPDATE cita SET motivo_cancelacion = motivo_cancelacion WHERE cita_id = (SELECT min(cita_id) FROM cita);"
 $CRUDOS = "/datos/crudos"
 $CHECKPOINT = "/datos/checkpoint/extraccion.json"

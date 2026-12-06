@@ -1,5 +1,5 @@
 # Prueba del pipeline completo (CA2, CA3, CA4, CA5). Ejecutar desde la raiz:
-#   powershell -ExecutionPolicy Bypass -File Tests\test_pipeline.ps1
+#   powershell -ExecutionPolicy Bypass -File tests\analytics\test_pipeline.ps1
 #
 # Requisitos: stack levantado (db, keycloak, app, etl-worker, hive_metastore, spark-thrift-server).
 # La prueba modifica el OLTP (crea y cancela una cita desde la API) y publica en el warehouse.
@@ -19,7 +19,7 @@ if (-not (docker compose ps --status running -q app)) {
 
 Get-Content -Raw $SCRIPT_PY |
     docker compose run --rm -T --no-deps `
-        -v "${RAIZ}\Analytics\sql:/sql:ro" `
+        -v "${RAIZ}\analytics\sql:/sql:ro" `
         -e "HIVE_METASTORE_URI=$URI" `
         --entrypoint python etl-worker - 2>&1 |
     Select-String -Pattern '^\[PASA\]|^\[FALLA\]|^        |^Todo paso|fallaron|Error|Exception' |

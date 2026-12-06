@@ -6,16 +6,16 @@ Ejecutar desde la raíz del proyecto, en PowerShell.
 
 | Archivo | Para qué sirve |
 | --- | --- |
-| `Infraestructura/Superset/superset_config.py` | Configura autenticación OIDC con Keycloak, mapeo de grupos a roles, `NullCache`, bloqueo de SQL Lab y validaciones en `MedicitasSecurityManager`. |
-| `Infraestructura/Superset/bootstrap.py` | Crea de forma idempotente los roles por clínica (`Clinica_1`..`Clinica_3`), permisos de acceso a datasets y reglas de Row-Level Security (`clinica_id = N` y `1 = 0` para `Base`). |
-| `Tests/superset/test_superset_seguridad.py` | Ejecuta el flujo completo de OIDC contra Keycloak y valida autorización, aislamiento RLS en todos los indicadores, ausencia de PII, bloqueo de edición/SQL Lab, no reutilización de caché y persistencia tras reinicio. |
-| `Tests/test_superset.ps1` | Script lanzador en PowerShell que verifica que Superset esté activo y ejecuta las 27 verificaciones. |
+| `infra/superset/superset_config.py` | Configura autenticación OIDC con Keycloak, mapeo de grupos a roles, `NullCache`, bloqueo de SQL Lab y validaciones en `MedicitasSecurityManager`. |
+| `infra/superset/bootstrap.py` | Crea de forma idempotente los roles por clínica (`Clinica_1`..`Clinica_3`), permisos de acceso a datasets y reglas de Row-Level Security (`clinica_id = N` y `1 = 0` para `Base`). |
+| `tests/superset/test_superset_seguridad.py` | Ejecuta el flujo completo de OIDC contra Keycloak y valida autorización, aislamiento RLS en todos los indicadores, ausencia de PII, bloqueo de edición/SQL Lab, no reutilización de caché y persistencia tras reinicio. |
+| `tests/superset/test_superset_seguridad.ps1` | Script lanzador en PowerShell que verifica que Superset esté activo y ejecuta las 27 verificaciones. |
 
 ## 1. Levantar y correr la prueba
 
 ```powershell
 docker compose up -d
-powershell -ExecutionPolicy Bypass -File Tests\test_superset_seguridad.ps1
+powershell -ExecutionPolicy Bypass -File tests\superset\test_superset_seguridad.ps1
 ```
 
 La prueba inicia sesión por el gateway (`http://localhost`) mediante el flujo OIDC completo de Keycloak con tres usuarios (`admin1` de clínica 1, `admin2` de clínica 2 y `plataforma` con rol administrador) y ejecuta las comprobaciones directamente contra la API de Superset.
@@ -48,4 +48,4 @@ Veintisiete líneas `[PASA]` (`1`–`22`, incluyendo `19b`–`19f`) y al final `
 | `Superset no redirige al proveedor OIDC` | El servicio `gateway` (Nginx) o `keycloak` no está activo o `KEYCLOAK_PUBLIC_URL` no coincide con `http://localhost`. |
 | Fallos en `7`–`13` o `19b` (fuga entre clínicas) | Las reglas RLS en `bootstrap.py` no se aplicaron correctamente o falta el rol `Base` (`1 = 0`) en el usuario de clínica. |
 | Fallo en `17`–`18` (`is_cached` distinto de `None`) | `NullCache` fue sobrescrito en `superset_config.py`. |
-| Fallo en `19f` (columnas sensibles detectadas) | Se agregó una columna de identificación o contacto de paciente en los SQL de `Analytics/sql/indicadores/`. |
+| Fallo en `19f` (columnas sensibles detectadas) | Se agregó una columna de identificación o contacto de paciente en los SQL de `analytics/sql/indicadores/`. |

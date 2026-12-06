@@ -1,6 +1,6 @@
 # Prueba de los cuatro indicadores y conciliacion en Superset (E2-9, CA6).
 # Ejecutar desde la raiz:
-#   powershell -ExecutionPolicy Bypass -File Tests\test_indicadores.ps1
+#   powershell -ExecutionPolicy Bypass -File tests\analytics\test_indicadores.ps1
 
 $URI = "thrift://hive-metastore:9083"
 $RAIZ = (Get-Location).Path
@@ -20,8 +20,8 @@ $fallos = 0
 
 # Copiar SQL y esperados al contenedor activo para no levantar otro contenedor con volumenes
 docker exec medicitas_etl_runner mkdir -p /tmp/sql_ca6 /tmp/prueba_ca6
-docker cp "${RAIZ}\Analytics\sql\." medicitas_etl_runner:/tmp/sql_ca6/
-docker cp "${RAIZ}\Tests\indicadores\." medicitas_etl_runner:/tmp/prueba_ca6/
+docker cp "${RAIZ}\analytics\sql\." medicitas_etl_runner:/tmp/sql_ca6/
+docker cp "${RAIZ}\tests\analytics\indicadores\." medicitas_etl_runner:/tmp/prueba_ca6/
 
 Get-Content -Raw $SCRIPT_PY |
     docker exec -i `

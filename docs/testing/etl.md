@@ -14,7 +14,7 @@ El segundo comando es necesario porque el `etl` está en un perfil aparte. Repet
 ## 2. Correr el test
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File Tests\test_extract.ps1
+powershell -ExecutionPolicy Bypass -File tests\analytics\test_extract.ps1
 ```
 
 Usar en la base de desarrollo: el test modifica la versión de una cita. No hacer otras operaciones en paralelo.

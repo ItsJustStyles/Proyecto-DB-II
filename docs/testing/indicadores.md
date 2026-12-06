@@ -6,13 +6,13 @@ Ejecutar desde la raíz del proyecto, en PowerShell.
 
 | Archivo | Para qué sirve |
 |---|---|
-| `Analytics/sql/indicadores/a_…d_*.sql` | Las cuatro consultas Spark SQL. Superset utiliza estas mismas consultas. |
-| `Analytics/sql/indicadores/e_ultima_actualizacion.sql` | Fecha y lote de la última carga, para el dashboard. |
-| `Tests/indicadores/test_indicadores.py` | Crea un conjunto de control (`medicitas_control`) y compara contra lo esperado en Spark SQL. |
-| `Tests/indicadores/esperados.json` | Resultados calculados **a mano** (no salen de las consultas). |
-| `Tests/indicadores/conciliar_superset.py` | Consulta la API de Superset y concilia los 4 indicadores y `ultima_actualizacion` contra `medicitas_dw` sin caché obsoleta. |
-| `Tests/indicadores/consultar_dw.py` | Corre un indicador contra tu warehouse real. |
-| `Tests/test_indicadores.ps1` | Orquesta ambas partes (`test_indicadores.py` en `medicitas_etl_runner` con tope de `512m` + `conciliar_superset.py` contra el gateway). |
+| `analytics/sql/indicadores/a_…d_*.sql` | Las cuatro consultas Spark SQL. Superset utiliza estas mismas consultas. |
+| `analytics/sql/indicadores/e_ultima_actualizacion.sql` | Fecha y lote de la última carga, para el dashboard. |
+| `tests/analytics/indicadores/test_indicadores.py` | Crea un conjunto de control (`medicitas_control`) y compara contra lo esperado en Spark SQL. |
+| `tests/analytics/indicadores/esperados.json` | Resultados calculados **a mano** (no salen de las consultas). |
+| `tests/analytics/indicadores/conciliar_superset.py` | Consulta la API de Superset y concilia los 4 indicadores y `ultima_actualizacion` contra `medicitas_dw` sin caché obsoleta. |
+| `tests/analytics/indicadores/consultar_dw.py` | Corre un indicador contra tu warehouse real. |
+| `tests/analytics/test_indicadores.ps1` | Orquesta ambas partes (`test_indicadores.py` en `medicitas_etl_runner` con tope de `512m` + `conciliar_superset.py` contra el gateway). |
 
 Las consultas no llevan nombre de base de datos: quien se conecta decide cuál usar
 (`medicitas_dw` en producción, `medicitas_control` en la prueba).
@@ -21,7 +21,7 @@ Las consultas no llevan nombre de base de datos: quien se conecta decide cuál u
 
 ```powershell
 docker compose up -d
-powershell -ExecutionPolicy Bypass -File Tests\test_indicadores.ps1
+powershell -ExecutionPolicy Bypass -File tests\analytics\test_indicadores.ps1
 ```
 
 La prueba ejecuta dos fases consecutivas:
@@ -64,8 +64,8 @@ Clínica 3 / 2026-12 solo tiene una reprogramada: los tres indicadores dan `NULL
 
 ```powershell
 docker exec medicitas_etl_runner mkdir -p /tmp/sql_dw
-docker cp Analytics\sql\. medicitas_etl_runner:/tmp/sql_dw/
-Get-Content -Raw Tests\indicadores\consultar_dw.py | docker exec -i `
+docker cp analytics\sql\. medicitas_etl_runner:/tmp/sql_dw/
+Get-Content -Raw tests\analytics\indicadores\consultar_dw.py | docker exec -i `
   -e "HIVE_METASTORE_URI=thrift://hive-metastore:9083" `
   -e "SQL_DIR=/tmp/sql_dw" `
   -e "SPARK_DRIVER_MEMORY=512m" `

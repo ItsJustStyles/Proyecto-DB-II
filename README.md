@@ -104,7 +104,7 @@ flowchart LR
 
 | Servicio | Imagen | Rol en el sistema | Puerto en el host |
 |---|---|---|---|
-| `app` | Construida desde `./Backend` (Python 3.12) | API REST de dominio | `8000` |
+| `app` | Construida desde `./backend` (Python 3.12) | API REST de dominio | `8000` |
 | `db` | `postgres:16` | Fuente de verdad transaccional | `5433` |
 | `redis` | `redis:7-alpine` | Caché de disponibilidad (nunca almacén primario) | `6380` |
 | `keycloak` | `quay.io/keycloak/keycloak:26.0` | Proveedor de identidad OIDC (importa el *realm* al arrancar) | `8080` |
@@ -263,7 +263,7 @@ La autenticación está **delegada en Keycloak**: la aplicación no implementa i
 
 ### Usuarios de prueba
 
-Todos comparten la contraseña **`Medicitas123!`** y se obtienen del *realm* `medicitas` (archivo `keycloak/medicitas-realm.json`).
+Todos comparten la contraseña **`Medicitas123!`** y se obtienen del *realm* `medicitas` (archivo `infra/keycloak/medicitas-realm.json`).
 
 | Usuario | Rol | Clínica | ¿Cuenta con datos semilla? |
 |---|---|---|---|
@@ -363,7 +363,7 @@ Proyecto-DB-II/
 │   │   └── V2__seed.sql            # Datos semilla
 │   ├── Tests/                      # Migraciones y semilla aislada para db_test
 │   └── Markdowns/                  # Diccionario de datos y diseño de la base
-├── Decisiones/                     # Comparación de estrategias de multi-tenancy y decisión
+├── docs/decisions/                     # Comparación de estrategias de multi-tenancy y decisión
 ├── keycloak/
 │   ├── medicitas-realm.json        # Realm versionado: roles, client y usuarios de prueba
 │   └── guia.md                     # Cómo obtener un token
@@ -374,7 +374,7 @@ Proyecto-DB-II/
 
 ## 9. Modelo de datos
 
-El esquema se define en [`Base de datos/Scripts/V1__init.sql`](Base%20de%20datos/Scripts/V1__init.sql). El diccionario de datos completo, atributo por atributo, está en [`Base de datos/Markdowns/`](Base%20de%20datos/Markdowns/).
+El esquema se define en [`database/migrations/V1__init.sql`](database/migrations/V1__init.sql). El diccionario de datos completo, atributo por atributo, está en [`docs/database/`](docs/database/).
 
 ### Diagrama entidad-relación
 
@@ -522,7 +522,7 @@ El esquema está en **tercera forma normal**. Las desnormalizaciones deliberadas
 
 ## 10. Decisiones de diseño
 
-Cada decisión se acompaña de su argumento: alternativas consideradas, qué se ganó y qué se sacrificó. El detalle completo de multi-tenancy está en [`Decisiones/`](Decisiones/).
+Cada decisión se acompaña de su argumento: alternativas consideradas, qué se ganó y qué se sacrificó. El detalle completo de multi-tenancy está en [`docs/decisions/`](docs/decisions/).
 
 ### 10.1 Multi-tenancy: tabla compartida con columna discriminadora
 
@@ -949,7 +949,7 @@ La suite vive en `tests/` (`tests/unit/` para las unitarias y `tests/unit/integr
 Con la pila arriba y el servicio de pruebas `app_test` (perfil `test` de Compose) levantado, desde la raíz del repositorio:
 
 ```bash
-docker compose --profile test up -d --build app_test
+docker compose -f docker-compose.yml -f docker-compose.test.yml up -d --build app_test
 ```
 
 Es un único comando, sin preparación manual de datos: las pruebas parten de los datos semilla de `V2__seed.sql` y obtienen sus propios tokens de Keycloak. La opción `-v` lista cada prueba y `-s` deja ver la salida de la medición de latencia de la caché.
@@ -957,14 +957,14 @@ Es un único comando, sin preparación manual de datos: las pruebas parten de lo
 Variantes útiles:
 
 ```bash
-docker compose --profile test exec app_test pytest -m "not integration"   # solo unitarias
-docker compose --profile test exec app_test pytest -m integration         # solo integración
-docker compose --profile test exec app_test pytest -s -k latencia         # solo la medición de caché
+docker compose -f docker-compose.yml -f docker-compose.test.yml exec app_test pytest -m "not integration"   # solo unitarias
+docker compose -f docker-compose.yml -f docker-compose.test.yml exec app_test pytest -m integration         # solo integración
+docker compose -f docker-compose.yml -f docker-compose.test.yml exec app_test pytest -s -k latencia         # solo la medición de caché
 ```
 
 | Dato | Valor |
 |---|---|
-| Comando único | `docker compose --profile test exec app_test pytest -v -s` |
+| Comando único | `docker compose -f docker-compose.yml -f docker-compose.test.yml exec app_test pytest -v -s` |
 | Frameworks y bibliotecas | Python 3.12, `pytest` 9.2, `httpx` (cliente HTTP), `psycopg` (pruebas del motor), `PyJWT` (token con firma ajena) |
 | Ubicación | `tests/unit/` (unitarias) y `tests/unit/integration/` (integración); configuración en `pytest.ini` |
 | Datos de partida | Datos semilla de `V2__seed.sql` (sin preparación manual) |
@@ -1009,7 +1009,7 @@ Los totales cuentan las parametrizaciones (24 casos en `test_matriz` y 9 en las 
 Salida de la ejecución (resumida: cada una de las 96 pruebas aparece como `PASSED` en la salida completa):
 
 ```text
-$ docker compose --profile test exec app_test pytest -v -s
+$ docker compose -f docker-compose.yml -f docker-compose.test.yml exec app_test pytest -v -s
 platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
 rootdir: /srv
 configfile: pytest.ini
@@ -1129,16 +1129,16 @@ La prueba `test_cache_disponibilidad::test_medicion_latencia_antes_y_despues_de_
 Metodología: se elige un día hábil a 60 días, que ninguna prueba consulta, para forzar un *miss* real (consulta a PostgreSQL, cálculo de espacios y escritura en Redis). Luego se hacen 30 consultas idénticas servidas desde Redis y se verifica que todas devuelven los mismos espacios que el *miss*. La latencia se mide por HTTP desde el cliente de pruebas, por lo que incluye la validación del token y la resolución de la identidad, además del acceso al dato. Se reporta el promedio y la mediana de los *hits* frente a un único *miss*. La medición se hizo en una máquina de desarrollo con Docker en Windows y con los datos semilla, que son pocos; los valores absolutos varían entre corridas y la diferencia debería crecer con más datos, porque el *miss* cuesta más cuanto más citas haya que leer y el *hit* no.
 ### 15.6 Índices y planes de ejecución
 
-Cada índice se justifica con el plan de la consulta que pretende servir, empezando por RF7. Los planes se obtuvieron con `EXPLAIN (ANALYZE, BUFFERS)` sobre un volumen de prueba cargado **dentro de una transacción que termina en `ROLLBACK`**, de modo que la base queda intacta. El script completo está en [`Base de datos/Scripts/explain_indices.sql`](Base%20de%20datos/Scripts/explain_indices.sql).
+Cada índice se justifica con el plan de la consulta que pretende servir, empezando por RF7. Los planes se obtuvieron con `EXPLAIN (ANALYZE, BUFFERS)` sobre un volumen de prueba cargado **dentro de una transacción que termina en `ROLLBACK`**, de modo que la base queda intacta. El script completo está en [`database/migrations/explain_indices.sql`](database/migrations/explain_indices.sql).
 
 ```bash
 # Bash
-docker compose exec -T db psql -U MediCitas -d MediCitas < "Base de datos/Scripts/explain_indices.sql"
+docker compose exec -T db psql -U MediCitas -d MediCitas < "database/migrations/explain_indices.sql"
 ```
 
 ```powershell
 # PowerShell
-Get-Content "Base de datos/Scripts/explain_indices.sql" -Raw | docker compose exec -T db psql -U MediCitas -d MediCitas
+Get-Content "database/migrations/explain_indices.sql" -Raw | docker compose exec -T db psql -U MediCitas -d MediCitas
 ```
 
 **Volumen de prueba** (todo en la Clínica 1, seguido de `ANALYZE`):
@@ -1231,14 +1231,14 @@ Se documentan de forma explícita para que las decisiones y sus consecuencias se
 
 | Documento | Ubicación | Contenido |
 |---|---|---|
-| Enunciado de la Etapa 1 | [`Documentos/PY-Etapa1-OLTP.pdf`](Documentos/PY-Etapa1-OLTP.pdf) | Requisitos, invariantes, rúbrica |
-| Diccionario de datos y diseño de la BD | [`Base de datos/Markdowns/`](Base%20de%20datos/Markdowns/) | Tablas, atributos, índices, roles, triggers y normalización |
-| Multi-tenancy: comparación y decisión | [`Decisiones/`](Decisiones/) | Cuatro estrategias comparadas, decisión y *trade-offs* |
-| Cómo obtener un token | [`keycloak/guia.md`](keycloak/guia.md) | Ejemplo en PowerShell |
-| Migraciones | [`Base de datos/Scripts/`](Base%20de%20datos/Scripts/) | Esquema (`V1`) y datos semilla (`V2`) |
-| Colección de peticiones | `Demostracion/medicitas.http` | Colección versionada para la demostración (Postman, Bruno o `.http`) |
+| Enunciado de la Etapa 1 | [`docs/assignments/etapa1-oltp.pdf`](docs/assignments/etapa1-oltp.pdf) | Requisitos, invariantes, rúbrica |
+| Diccionario de datos y diseño de la BD | [`docs/database/`](docs/database/) | Tablas, atributos, índices, roles, triggers y normalización |
+| Multi-tenancy: comparación y decisión | [`docs/decisions/`](docs/decisions/) | Cuatro estrategias comparadas, decisión y *trade-offs* |
+| Cómo obtener un token | [`docs/authentication.md`](docs/authentication.md) | Ejemplo en PowerShell |
+| Migraciones | [`database/migrations/`](database/migrations/) | Esquema (`V1`) y datos semilla (`V2`) |
+| Colección de peticiones | `docs/api-collection/medicitas.http` | Colección versionada para la demostración (Postman, Bruno o `.http`) |
 | Informe de pruebas | [§14](#14-pruebas) | Qué prueba cubre cada requisito e invariante |
-| Video de demostración | `Videos/Video_Demostracion.mkv` | Máximo 10 minutos, sin edición: arranque, recorrido completo de una cita y prueba de carrera |
+| Video de demostración | `docs/demos/etapa1.md` | Máximo 10 minutos, sin edición: arranque, recorrido completo de una cita y prueba de carrera |
 
 ---
 
@@ -1259,7 +1259,7 @@ Las decisiones de diseño del modelo relacional, la estrategia de aislamiento mu
 | Herramienta | Para qué se usó | Partes del proyecto | Qué se verificó manualmente |
 |---|---|---|---|
 | Gemini / Claude | Generación de bloques de datos de prueba repetitivos (pacientes, horarios semanales y citas históricas) y revisión de sintaxis en bloques anónimos `DO $$` y triggers de PostgreSQL. | Scripts SQL de datos semilla (`V2__seed.sql`) y restricciones de exclusión (`gist` con `tstzrange`). | Ejecución limpia desde cero mediante Flyway (`docker compose down -v`), comprobación de integridad referencial, zonas horarias (`America/Costa_Rica`) y rechazo de solapes en `psql`. |
-| Gemini | Depuración de errores de validación de checksum en Flyway, comunicación interna entre contenedores (`keycloak` vs. `localhost`) y mapeo de códigos `SQLSTATE` de `psycopg` a respuestas HTTP. | `docker-compose.yml`, `.env.example`, `Backend/app/db.py` y `Backend/app/config.py`. | Arranque completo con `docker compose up` tras copiar `.env.example`, validación de códigos HTTP (`201`, `401`, `403`, `409`, `422`) en Swagger UI y revisión de permisos de roles de base de datos. |
-| Claude / Gemini | Estructuración inicial de esquemas de validación de entrada/salida y apoyo para integrar el patrón transaccional `Tx` en los endpoints de agenda y disponibilidad. | `Backend/app/schemas.py` y `Backend/app/routers/agenda.py`. | Pruebas manuales de reserva, cancelación, bloqueos y permisos por rol en `/docs`, comprobando que las llaves versionadas en Redis (`ver:dia` y `ver:prof`) se invaliden tras cada commit. |
-| Claude | Apoyo en el diseño de escenarios borde para las pruebas automatizadas de carrera concurrente (dos clientes compitiendo por el mismo espacio) e intentos de fuga entre clínicas. | Suite de pruebas automatizadas (`Backend/tests/`). | Ejecución reproducible de la suite contra la pila real de Docker Compose (PostgreSQL, Redis y Keycloak activos), verificando que cada invariante (`I1`–`I8`) se cumpla sin falsos positivos. |
+| Gemini | Depuración de errores de validación de checksum en Flyway, comunicación interna entre contenedores (`keycloak` vs. `localhost`) y mapeo de códigos `SQLSTATE` de `psycopg` a respuestas HTTP. | `docker-compose.yml`, `.env.example`, `backend/app/db.py` y `backend/app/config.py`. | Arranque completo con `docker compose up` tras copiar `.env.example`, validación de códigos HTTP (`201`, `401`, `403`, `409`, `422`) en Swagger UI y revisión de permisos de roles de base de datos. |
+| Claude / Gemini | Estructuración inicial de esquemas de validación de entrada/salida y apoyo para integrar el patrón transaccional `Tx` en los endpoints de agenda y disponibilidad. | `backend/app/schemas.py` y `backend/app/routers/agenda.py`. | Pruebas manuales de reserva, cancelación, bloqueos y permisos por rol en `/docs`, comprobando que las llaves versionadas en Redis (`ver:dia` y `ver:prof`) se invaliden tras cada commit. |
+| Claude | Apoyo en el diseño de escenarios borde para las pruebas automatizadas de carrera concurrente (dos clientes compitiendo por el mismo espacio) e intentos de fuga entre clínicas. | Suite de pruebas automatizadas (`tests/backend/`). | Ejecución reproducible de la suite contra la pila real de Docker Compose (PostgreSQL, Redis y Keycloak activos), verificando que cada invariante (`I1`–`I8`) se cumpla sin falsos positivos. |
 | Gemini | Revisión de claridad, redacción técnica y formato de tablas en la documentación del repositorio. | `README.md` e informe técnico en Markdown. | Contrastación directa de cada explicación, diagrama, plan de ejecución (`EXPLAIN ANALYZE`) y medición de tiempos de caché contra el código y las salidas reales del sistema. |

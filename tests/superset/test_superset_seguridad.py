@@ -1,7 +1,7 @@
 """Pruebas de seguridad y aislamiento de Superset (E2-10, CA1 y CA7).
 
 Ejecutar con el stack levantado (gateway en http://localhost):
-    python Tests/superset/test_superset_seguridad.py
+    python tests/superset/test_superset_seguridad.py
 
 Verifica: login OIDC con Keycloak, sincronizacion de roles por grupo, aislamiento
 por clinica (RLS) en todos los indicadores, filtros manipulados, acceso directo

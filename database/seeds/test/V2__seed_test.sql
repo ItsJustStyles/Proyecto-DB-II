@@ -12,7 +12,7 @@
 --         15:30  AUSENTE                -> no admite nota
 --   * Hay filas de bitacora por clinica (lectura/actualizacion de contacto y creacion de la nota ancla).
 --
--- Los keycloak_sub son fijos y coinciden con los "id" de los usuarios en keycloak/medicitas-realm.json:
+-- Los keycloak_sub son fijos y coinciden con los "id" de los usuarios en infra/keycloak/medicitas-realm.json:
 --   00000000-0000-4000-8000-0000000000NN   NN = 01 plataforma; 11..15 clinica 1;
 --   21..25 clinica 2; 31..35 clinica 3 (x1 admin, x2/x3 recepcion, x4/x5 profesionales).
 -- Corre como superusuario durante el init de db_test: no pasa por los roles de minimo privilegio.
