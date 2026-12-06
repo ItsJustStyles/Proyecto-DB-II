@@ -69,6 +69,12 @@ $sanidadInicial = (EsperarSano "hive_metastore") -and (EsperarSano "spark-thrift
 Verificar "1. Hive Metastore, Spark Thrift Server y Superset estan sanos" $sanidadInicial $null
 if ($script:fallos -gt 0) { exit 1 }
 
+# 2. DAG de Airflow cargado (si airflow esta levantado)
+if (docker compose ps --status running -q airflow) {
+    $dagsOut = docker compose exec -T airflow airflow dags list 2>&1 | Out-String
+    $dagOk = $dagsOut -match 'medicitas'
+    Verificar "2. DAG de Airflow cargado y disponible" $dagOk $dagsOut
+}
 
 # 3. Consulta inicial sobre tablas registradas en medicitas_dw
 $antes = ConsultarThrift "antes"
