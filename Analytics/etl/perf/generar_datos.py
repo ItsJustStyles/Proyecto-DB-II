@@ -78,7 +78,7 @@ def main() -> None:
             anticipacion = round(aleatorio.uniform(1, 240), 2)
             creada = inicio - timedelta(hours=anticipacion)
             filas.append((
-                i + 1, clinica_id, clinica_id * 1000 + profesional_id, clinica_id * 1000 + servicio_id,
+                i + 1, clinica_id, clinica_id, clinica_id * 1000 + profesional_id, clinica_id * 1000 + servicio_id,
                 ESTADOS.index(estado) + 1, estado, None, inicio, inicio + timedelta(minutes=30),
                 creada, creada, inicio.date(), creada.date(), 0, 0, 30, anticipacion,
                 int(estado == "ATENDIDA"), int(estado == "AUSENTE"), int(estado == "CANCELADA"),
