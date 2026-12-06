@@ -8,7 +8,7 @@ Ejecutar desde la raíz del proyecto, en PowerShell.
 |---|---|
 | `docker-compose.yml` | Define los servicios, volúmenes persistentes (`metastore_dbdata`, `etl_datos`, `superset_dbdata`) y jobs de inicialización. |
 | `infra/superset/bootstrap.py` | Importa de forma idempotente la conexión, los 5 datasets, los 5 gráficos, el dashboard, los roles y las reglas RLS. |
-| `tests/analytics/test_ca1_instalacion.ps1` | Verifica salud de servicios, DAG en Airflow, consulta SQL al warehouse real (`medicitas_dw`) y persistencia tras reiniciar Metastore y Spark Thrift Server. |
+| `tests/analytics/test_ca1_instalacion.ps1` | Verifica salud de servicios, consulta SQL al warehouse real (`medicitas_dw`) y persistencia tras reiniciar Metastore y Spark Thrift Server. |
 | `tests/superset/test_superset_seguridad.ps1` | Complementa CA1 reiniciando el contenedor `superset` y verificando que los dashboards y gráficos siguen accesibles. |
 
 ## 1. Levantar y correr la prueba
@@ -27,7 +27,6 @@ Cinco líneas `[PASA]` y al final `Todo paso.`
 | Prueba | Verifica |
 |---|---|
 | 1 | `hive_metastore`, `spark-thrift-server` y `superset` están levantados y en estado `healthy` |
-| 2 | El DAG de Airflow está cargado y disponible sin editar código |
 | 3 | Las tablas de `medicitas_dw` (`dim_clinica`, `dim_profesional`, `dim_servicio`, `fact_cita`) son consultables por nombre |
 | 4 | `hive_metastore` y `spark-thrift-server` regresan a estado `healthy` tras reiniciarse |
 | 5 | Una sesión nueva de Spark SQL consulta las mismas tablas y obtiene exactamente los mismos conteos tras el reinicio |

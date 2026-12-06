@@ -2,7 +2,6 @@ import extract
 import load
 import transform
 
-#esto es temporal hasta implementar airflow
 
 
 def main() -> None:
