@@ -67,7 +67,7 @@ jdbc:hive2://spark-thrift-server:10000/medicitas_dw
 ## 3. Ejecutar la prueba reproducible
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File tests\analytics\test_thrift_server.ps1
+python -m pytest tests/analytics/test_thrift_server.py -v
 ```
 
 La prueba verifica ocho condiciones:

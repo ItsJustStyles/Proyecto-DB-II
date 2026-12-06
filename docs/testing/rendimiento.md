@@ -1,6 +1,6 @@
 # Prueba de Rendimiento y Optimización Spark (E2-12)
 
-Ejecutar desde la raíz del proyecto, en PowerShell.
+Ejecutar desde la raíz del proyecto.
 
 ## 1. Levantar
 
@@ -12,13 +12,13 @@ El primer arranque de `hive_metastore` puede tardar uno o dos minutos mientras c
 ## 2. Correr el test
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File tests\analytics\test_rendimiento.ps1
+python scripts/medir_rendimiento.py
 ```
 
-Por defecto genera `220000` citas sintéticas con semilla `42` y ejecuta `5` repeticiones por variante. Si deseas ajustar estos parámetros sin editar el script:
+Por defecto genera `220000` citas sintéticas con semilla `42` y ejecuta `5` repeticiones por variante. Si deseas ajustar estos parámetros:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File tests\analytics\test_rendimiento.ps1 -Citas 250000 -Semilla 42 -Repeticiones 5
+python scripts/medir_rendimiento.py --citas 250000 --semilla 42 --repeticiones 5
 ```
 
 El test crea una base aislada llamada `medicitas_perf` en `/datos/warehouse_perf`. No toca los datos ni las tablas de `medicitas_dw`.
@@ -34,7 +34,7 @@ El script imprime el avance de la generación, el calentamiento (*warm-up*) de l
 | 3 | Se ejecutan al menos `3` repeticiones (por defecto `5`) limpiando caché entre corridas para la **Variante A** (sin poda de particiones ni proyección, con `SortMergeJoin`) |
 | 4 | Se ejecutan al menos `3` repeticiones (por defecto `5`) limpiando caché entre corridas para la **Variante B** (con *Partition Pruning* en `anio_mes`, *Column Pruning* y `BroadcastHashJoin`) |
 | 5 | Se valida mediante `assert` que ambas variantes devuelvan exactamente los mismos resultados fila por fila |
-| 6 | Se exportan a `docs/evidence/` los tres archivos de respaldo: `e2_12_mediciones_crudas.csv`, `e2_12_resumen.json` y `e2_12_planes_ejecucion.txt` |
+| 6 | Se exportan los tres archivos de respaldo a `docs/evidence/` (o a la carpeta indicada con `--salida-docs`): `e2_12_mediciones_crudas.csv`, `e2_12_resumen.json` y `e2_12_planes_ejecucion.txt` |
 
 ## Si falla
 
@@ -44,4 +44,4 @@ El script imprime el avance de la generación, el calentamiento (*warm-up*) de l
 | 1 (`FIELD_STRUCT_LENGTH_MISMATCH`) | Versión desactualizada de `generar_datos.py` | Verificar que `analytics/etl/perf/generar_datos.py` incluya `clinica_sk` en la tupla de hechos |
 | 2–4 (Error de conexión Hive) | `hive_metastore` aún iniciando o sin conexión | `docker compose logs hive_metastore --tail 60` |
 | 5 (`AssertionError: resultados distintos`) | Los predicados lógicos entre Variante A y B no son equivalentes | Revisar que ambas variantes filtren los mismos periodos `anio_mes` y `clinica_id` |
-| 6 (Error al escribir en `docs/evidence/`) | Bloqueo de sincronización de OneDrive sobre la carpeta | Confirmar que `tests\analytics\test_rendimiento.ps1` escriba primero en `$env:TEMP` y luego mueva con `Move-Item` |
+| 6 (Error al escribir en `docs/evidence/`) | Bloqueo de sincronización de OneDrive sobre la carpeta | Ejecutar con `--salida-docs` apuntando a una carpeta fuera de OneDrive; el script exporta los tres archivos con `docker cp` al terminar |

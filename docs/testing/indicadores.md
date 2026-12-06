@@ -8,11 +8,11 @@ Ejecutar desde la raíz del proyecto, en PowerShell.
 |---|---|
 | `analytics/sql/indicadores/a_…d_*.sql` | Las cuatro consultas Spark SQL. Superset utiliza estas mismas consultas. |
 | `analytics/sql/indicadores/e_ultima_actualizacion.sql` | Fecha y lote de la última carga, para el dashboard. |
-| `tests/analytics/indicadores/test_indicadores.py` | Crea un conjunto de control (`medicitas_control`) y compara contra lo esperado en Spark SQL. |
+| `tests/analytics/indicadores/verificar_indicadores.py` | Crea un conjunto de control (`medicitas_control`) y compara contra lo esperado en Spark SQL. |
 | `tests/analytics/indicadores/esperados.json` | Resultados calculados **a mano** (no salen de las consultas). |
 | `tests/analytics/indicadores/conciliar_superset.py` | Consulta la API de Superset y concilia los 4 indicadores y `ultima_actualizacion` contra `medicitas_dw` sin caché obsoleta. |
 | `tests/analytics/indicadores/consultar_dw.py` | Corre un indicador contra tu warehouse real. |
-| `tests/analytics/test_indicadores.ps1` | Orquesta ambas partes (`test_indicadores.py` en `medicitas_etl_runner` con tope de `512m` + `conciliar_superset.py` contra el gateway). |
+| `tests/analytics/test_indicadores.py` | Orquesta ambas partes en pytest: `verificar_indicadores.py` en `medicitas_etl_runner` con tope de `512m` + `conciliar_superset.py` contra el gateway. |
 
 Las consultas no llevan nombre de base de datos: quien se conecta decide cuál usar
 (`medicitas_dw` en producción, `medicitas_control` en la prueba).
@@ -21,7 +21,7 @@ Las consultas no llevan nombre de base de datos: quien se conecta decide cuál u
 
 ```powershell
 docker compose up -d
-powershell -ExecutionPolicy Bypass -File tests\analytics\test_indicadores.ps1
+python -m pytest tests/analytics/test_indicadores.py -v
 ```
 
 La prueba ejecuta dos fases consecutivas:
@@ -30,7 +30,7 @@ La prueba ejecuta dos fases consecutivas:
 
 ## Resultado esperado
 
-Veinte líneas `[PASA]` (`a1`–`e3` y `s1`–`s6`) y al final `Todo paso.`
+Veinte líneas `[PASA]` (`a1`–`e3` y `s1`–`s6`) que imprimen los verificadores; `pytest` resume el resultado al final.
 
 | Prueba | Verifica |
 |---|---|

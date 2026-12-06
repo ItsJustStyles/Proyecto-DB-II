@@ -1,6 +1,6 @@
 # Prueba de instalación limpia y persistencia (E2-7, E2-11, CA1)
 
-Ejecutar desde la raíz del proyecto, en PowerShell.
+Ejecutar desde la raíz del proyecto.
 
 ## Archivos
 
@@ -8,21 +8,21 @@ Ejecutar desde la raíz del proyecto, en PowerShell.
 |---|---|
 | `docker-compose.yml` | Define los servicios, volúmenes persistentes (`metastore_dbdata`, `etl_datos`, `superset_dbdata`) y jobs de inicialización. |
 | `infra/superset/bootstrap.py` | Importa de forma idempotente la conexión, los 5 datasets, los 5 gráficos, el dashboard, los roles y las reglas RLS. |
-| `tests/analytics/test_ca1_instalacion.ps1` | Verifica salud de servicios, DAG en Airflow, consulta SQL al warehouse real (`medicitas_dw`) y persistencia tras reiniciar Metastore y Spark Thrift Server. |
-| `tests/superset/test_superset_seguridad.ps1` | Complementa CA1 reiniciando el contenedor `superset` y verificando que los dashboards y gráficos siguen accesibles. |
+| `tests/analytics/test_ca1_instalacion.py` | Verifica salud de servicios, DAG en Airflow, consulta SQL al warehouse real (`medicitas_dw`) y persistencia tras reiniciar Metastore y Spark Thrift Server. |
+| `tests/superset/test_superset_seguridad.py` | Complementa CA1 reiniciando el contenedor `superset` y verificando que los dashboards y gráficos siguen accesibles. |
 
 ## 1. Levantar y correr la prueba
 
 ```powershell
 docker compose up --build -d
-powershell -ExecutionPolicy Bypass -File tests\analytics\test_ca1_instalacion.ps1
+python -m pytest tests/analytics/test_ca1_instalacion.py -v
 ```
 
 La prueba consulta `medicitas_dw` mediante Spark Thrift Server (`pyhive`), reinicia de forma escalonada `hive_metastore` y `spark-thrift-server`, y verifica que una sesión nueva conserva las tablas registradas y sus conteos exactos sin vistas temporales ni pérdida de datos.
 
 ## Resultado esperado
 
-Cinco líneas `[PASA]` y al final `Todo paso.`
+Las cinco pruebas terminan en `PASSED`.
 
 | Prueba | Verifica |
 |---|---|
@@ -37,7 +37,7 @@ Cinco líneas `[PASA]` y al final `Todo paso.`
 Para completar la comprobación de CA1 sobre la capa visual (que Superset conserva su configuración, datasets y dashboard tras reiniciar el servicio):
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File tests\superset\test_superset_seguridad.ps1
+python -m pytest tests/superset/test_superset_seguridad.py -v
 ```
 
 ## Si falla

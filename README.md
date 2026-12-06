@@ -232,7 +232,7 @@ medicitas/
 ├── infra/          # hive/, superset/, keycloak/ (realm), nginx/ (gateway)
 ├── tests/          # backend/ (unit, integration), analytics/ y superset/
 ├── docs/           # toda la documentación
-├── scripts/        # get-token.sh y get-token.ps1
+├── scripts/        # get_token.py (API) y medir_rendimiento.py (E2-12)
 ├── docker-compose.yml        # pila completa
 ├── docker-compose.test.yml   # db_test, flyway_test, app_test
 ├── pytest.ini

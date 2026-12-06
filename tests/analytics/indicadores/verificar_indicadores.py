@@ -1,6 +1,6 @@
 """
 Prueba de los cuatro indicadores (E2-9; CA6).
-    tests/analytics/test_indicadores.ps1 lo lanza con: docker compose run ... python -
+    tests/analytics/test_indicadores.py lo lanza con: docker compose exec ... python -
 Crea una base aparte (medicitas_control) con un conjunto de control pequeno, ejecuta los
 archivos .sql de analytics/sql/indicadores y compara contra esperados.json (calculado a mano).
 No toca medicitas_dw. Al terminar borra la base de control.

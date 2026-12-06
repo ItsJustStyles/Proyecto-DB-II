@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "superset"))
-from test_superset_seguridad import Cliente  # noqa: E402
+from verificar_superset_seguridad import Cliente  # noqa: E402
 
 DASHBOARD_UUID = "d537c66a-f68f-54ca-bf1f-139853ff6598"
 CHART_UUIDS = {

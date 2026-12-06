@@ -1,6 +1,6 @@
 # Prueba del Hive Metastore
 
-Ejecutar desde la raíz del proyecto, en PowerShell.
+Ejecutar desde la raíz del proyecto.
 
 ## 1. Levantar
 
@@ -12,16 +12,16 @@ El primer arranque de `hive_metastore` puede tardar uno o dos minutos: descarga 
 ## 2. Correr el test
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File tests\analytics\test_metastore.ps1
+python -m pytest tests/analytics/test_metastore.py -v
 ```
 
-Si `METASTORE_USER` o `METASTORE_DB_NAME` del `.env` no son `metastore`, cambiar las constantes `$USUARIO_DB` y `$NOMBRE_DB` al inicio del script.
+Si `METASTORE_USER` o `METASTORE_DB_NAME` del `.env` no son `metastore`, cambiar las constantes `USUARIO_DB` y `NOMBRE_DB` en `tests/analytics/test_metastore.py`.
 
 El test crea y borra una base llamada `prueba_metastore`. No toca las tablas del warehouse.
 
 ## Resultado esperado
 
-Cada prueba muestra `[PASA]` o `[FALLA]`, y al final `Todo paso.`
+Cada paso aparece como `PASSED`; si falla, `FAILED` incluye la salida del comando ejecutado.
 
 | Prueba | Verifica |
 |---|---|

@@ -96,6 +96,16 @@ def ensure_role(name):
     return role
 
 
+def revoke_permission(role, permission_name, view_menu_name):
+    """Quita de un rol el permiso indicado, si lo tiene (idempotente)."""
+    permiso = security_manager.find_permission_view_menu(
+        permission_name, view_menu_name
+    )
+    if permiso is not None and permiso in role.permissions:
+        role.permissions.remove(permiso)
+        db.session.flush()
+
+
 def ensure_user(username, first_name, last_name, email, roles):
     user = security_manager.find_user(username=username)
     if user is None:
@@ -204,6 +214,8 @@ def main():
     with app.app_context():
         admin_role = ensure_role("Admin")
         gamma_role = ensure_role("Gamma")
+        # Las cuentas de clinica no deben listar ni leer las conexiones de base de datos.
+        revoke_permission(gamma_role, "can_read", "Database")
         base_role = ensure_role("Base")
         clinic_roles = {
             clinica_id: ensure_role(f"Clinica_{clinica_id}")

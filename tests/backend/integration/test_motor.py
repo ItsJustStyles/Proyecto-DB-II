@@ -21,8 +21,10 @@ def conn():
     c.close()
 
 
-def _como(conn, rol):
+def _como(conn, rol, clinica_id=1):
+    """Actua como el rol de negocio fijando el tenant que exige el RLS (V3)."""
     conn.execute(f"SET LOCAL ROLE {rol}")
+    conn.execute("SELECT set_config('app.clinica_id', %s, true)", (str(clinica_id),))
 
 
 @pytest.mark.parametrize("rol", ["db_admin_clinica", "db_recepcion", "db_profesional"])
@@ -71,8 +73,11 @@ def test_ningun_rol_puede_cambiar_la_clinica_de_una_fila(conn):
 
 
 def test_fk_compuesta_impide_cita_con_paciente_de_otra_clinica(conn):
-    _como(conn, "db_admin_clinica")
+    # El paciente de la clinica 2 solo es visible fijando ese tenant en la sesion.
+    _como(conn, "db_admin_clinica", 2)
     pac_c2 = conn.execute("SELECT paciente_id FROM paciente WHERE clinica_id = 2 LIMIT 1").fetchone()[0]
+    # Vuelve al tenant propio para que el INSERT pase el WITH CHECK del RLS.
+    conn.execute("SELECT set_config('app.clinica_id', '1', true)")
     prof_c1, serv_c1, usr_c1 = conn.execute(
         "SELECT (SELECT profesional_id FROM profesional WHERE clinica_id = 1 LIMIT 1), "
         "       (SELECT servicio_id FROM servicio WHERE clinica_id = 1 LIMIT 1), "

@@ -44,6 +44,16 @@ docker compose -f docker-compose.yml -f docker-compose.test.yml exec app_test py
 - Toda cita creada se cancela al terminar (fixture `limpiar_citas`) y todo horario, bloqueo o cambio de servicio se revierte en un `finally`, dejando el estado como estaba.
 - Los tokens se piden una sola vez por usuario y se reutilizan durante la sesión.
 
+### 15.1.1 Pruebas de analítica y Superset
+
+Corren desde el host con la pila levantada, fuera de `app_test`, y necesitan `pytest` y `requests` (`requirements-dev.txt`):
+
+```powershell
+python -m pytest tests/analytics tests/superset -v
+```
+
+Cubren metastore, Spark Thrift Server, extracción incremental, pipeline completo, indicadores y seguridad de Superset. Las marcas `destructivo` y `lento` permiten excluirlas (`-m "not destructivo"`). Detalle por archivo en [etl.md](etl.md), [hive-metastore.md](hive-metastore.md), [indicadores.md](indicadores.md), [instalacion-limpia.md](instalacion-limpia.md), [rendimiento.md](rendimiento.md), [spark-thrift-server.md](spark-thrift-server.md) y [seguridad-superset.md](seguridad-superset.md). Comandos sueltos, por archivo y de backend (unitarias, integración o ambas): [totalTests.md](totalTests.md).
+
 ### 15.2 Estrategia
 
 | Tipo | Archivos | Qué ejercita |
