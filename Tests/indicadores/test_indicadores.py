@@ -125,6 +125,11 @@ def cargar_control(spark, con_hive):
         "lote_id string, actualizado_en_utc timestamp, citas_leidas long, citas_validas long,"
         " citas_cuarentena long, particiones_actualizadas int"), "etl_control_cargas")
 
+    # Gate de consultas: los indicadores solo devuelven filas si la publicacion esta disponible.
+    guardar(spark.createDataFrame(
+        [("DISPONIBLE", 1)], "estado string, consultas_habilitadas int"),
+        "etl_estado_publicacion")
+
 
 def correr(spark, archivo):
     with open(os.path.join(SQL_DIR, "indicadores", archivo), encoding="utf-8") as f:
@@ -232,11 +237,20 @@ def main():
         verificar("e1. Un periodo sin citas no devuelve filas (el dashboard muestra 'sin datos')",
                   not vacio)
 
-        # Ultima actualizacion
-        e = correr(spark, "e_ultima_actualizacion.sql")[0]
-        verificar("e2. La ultima actualizacion es la del lote mas reciente",
-                  e["ultimo_lote"] == "lote_control"
-                  and e["actualizado_en_utc"] == datetime(2026, 12, 8, 2), str(e))
+        # Ultima actualizacion (una fila por clinica para que el RLS de Superset aplique)
+        e = correr(spark, "e_ultima_actualizacion.sql")
+        verificar("e2. La ultima actualizacion es la del lote mas reciente (una fila por clinica)",
+                  len(e) == 3
+                  and all(r["ultimo_lote"] == "lote_control"
+                          and r["actualizado_en_utc"] == datetime(2026, 12, 8, 2) for r in e),
+                  str(e))
+
+        # El gate de publicacion deshabilita las consultas mientras el warehouse no esta integro
+        spark.sql("INSERT OVERWRITE etl_estado_publicacion VALUES ('PUBLICANDO', 0)")
+        bloqueado = correr(spark, "a_citas_por_estado.sql")
+        verificar("e3. Con una publicacion en curso las consultas no devuelven datos",
+                  not bloqueado, str(bloqueado))
+        spark.sql("INSERT OVERWRITE etl_estado_publicacion VALUES ('DISPONIBLE', 1)")
     finally:
         spark.sql(f"DROP DATABASE IF EXISTS {BASE_CONTROL} CASCADE")
         spark.stop()

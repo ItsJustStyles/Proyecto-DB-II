@@ -1,4 +1,6 @@
-# Prueba de la extraccion:
+# Prueba de la extraccion (CA4: corte, punto de control y recuperacion).
+# Ejecutar desde la raiz:
+#   powershell -ExecutionPolicy Bypass -File Tests\test_extract.ps1
 $SQL_TOCAR_CITA = "UPDATE cita SET motivo_cancelacion = motivo_cancelacion WHERE cita_id = (SELECT min(cita_id) FROM cita);"
 $CRUDOS = "/datos/crudos"
 $CHECKPOINT = "/datos/checkpoint/extraccion.json"
@@ -16,9 +18,11 @@ function Verificar($nombre, $condicion, $salida) {
 }
 
 function Extraer([switch]$ConFalla) {
-    $extra = @()
-    if ($ConFalla) { $extra = @("-e", "FALLAR_ANTES_DE_PUBLICAR=1") }
-    $salida = docker compose --profile etl run --rm --no-deps $extra etl 2>&1 | Out-String
+    if ($ConFalla) {
+        $salida = docker compose exec -T -e FALLAR_ANTES_DE_PUBLICAR=1 etl-worker python extract.py 2>&1 | Out-String
+    } else {
+        $salida = docker compose exec -T etl-worker python extract.py 2>&1 | Out-String
+    }
     return @{ Salida = $salida; Codigo = $LASTEXITCODE }
 }
 
@@ -27,11 +31,11 @@ function TocarCita {
     if ($LASTEXITCODE -ne 0) { throw "No se pudo modificar la cita" }
 }
 
-function Listar { docker compose --profile etl run --rm --no-deps etl ls $CRUDOS | Out-String }
-function LeerCheckpoint { docker compose --profile etl run --rm --no-deps etl cat $CHECKPOINT | Out-String }
+function Listar { docker compose exec -T etl-worker ls $CRUDOS 2>&1 | Out-String }
+function LeerCheckpoint { docker compose exec -T etl-worker cat $CHECKPOINT 2>&1 | Out-String }
 
-if (-not (docker compose ps --status running -q db)) {
-    Write-Host "La base no esta arriba. Ejecute primero: docker compose up --build -d"
+if (-not (docker compose ps --status running -q etl-worker)) {
+    Write-Host "etl-worker no esta arriba. Ejecute: docker compose up --build -d etl-worker"
     exit 1
 }
 

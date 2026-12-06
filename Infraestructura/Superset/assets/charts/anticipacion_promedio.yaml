@@ -1,0 +1,23 @@
+slice_name: Anticipacion promedio
+description: Horas de anticipacion promedio, sin reprogramadas
+viz_type: big_number_total
+params:
+  datasource: 0__table
+  viz_type: big_number_total
+  metric: anticipacion_promedio_agregada
+  queryFields:
+    metric: metrics
+  adhoc_filters: []
+  annotation_layers: []
+  extra_form_data: {}
+  header_font_size: 0.4
+  subheader: Horas de anticipacion, sin reprogramadas
+  subheader_font_size: 0.15
+  time_range: No filter
+  url_params: {}
+  y_axis_format: ".2f"
+query_context: null
+cache_timeout: null
+uuid: 7daa8f6e-a100-5c72-aa37-e6de96123ed1
+dataset_uuid: 39a264d9-6f56-54ca-8088-be7e0c12faf8
+version: 1.0.0

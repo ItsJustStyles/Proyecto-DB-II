@@ -24,6 +24,24 @@
       }
     ]
   },
+  "groups": [
+    {
+      "name": "medicitas-superset_admin",
+      "path": "/medicitas-superset_admin"
+    },
+    {
+      "name": "medicitas-superset_clinica_1",
+      "path": "/medicitas-superset_clinica_1"
+    },
+    {
+      "name": "medicitas-superset_clinica_2",
+      "path": "/medicitas-superset_clinica_2"
+    },
+    {
+      "name": "medicitas-superset_clinica_3",
+      "path": "/medicitas-superset_clinica_3"
+    }
+  ],
   "clients": [
     {
       "clientId": "medicitas-api",
@@ -49,6 +67,47 @@
           }
         }
       ]
+    },
+    {
+      "clientId": "medicitas-superset",
+      "name": "MediCitas Superset",
+      "enabled": true,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${SUPERSET_OIDC_CLIENT_SECRET}",
+      "publicClient": false,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "protocol": "openid-connect",
+      "fullScopeAllowed": true,
+      "redirectUris": [
+        "${SUPERSET_PUBLIC_URL}/*",
+        "http://gateway/superset/*"
+      ],
+      "webOrigins": [
+        "http://localhost",
+        "http://gateway"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "${SUPERSET_PUBLIC_URL}/*##http://gateway/superset/*"
+      },
+      "protocolMappers": [
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "config": {
+            "claim.name": "groups",
+            "full.path": "false",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true",
+            "multivalued": "true",
+            "jsonType.label": "String"
+          }
+        }
+      ]
     }
   ],
   "users": [
@@ -69,6 +128,9 @@
       ],
       "realmRoles": [
         "ADMIN_PLATAFORMA"
+      ],
+      "groups": [
+        "/medicitas-superset_admin"
       ]
     },
     {
@@ -88,6 +150,9 @@
       ],
       "realmRoles": [
         "ADMIN_CLINICA"
+      ],
+      "groups": [
+        "/medicitas-superset_clinica_1"
       ]
     },
     {
@@ -183,6 +248,9 @@
       ],
       "realmRoles": [
         "ADMIN_CLINICA"
+      ],
+      "groups": [
+        "/medicitas-superset_clinica_2"
       ]
     },
     {

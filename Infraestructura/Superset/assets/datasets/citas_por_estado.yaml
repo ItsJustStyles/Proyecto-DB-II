@@ -1,0 +1,78 @@
+table_name: citas_por_estado
+main_dttm_col: null
+catalog: null
+schema: null
+sql: ""
+columns:
+- column_name: clinica_id
+  verbose_name: Clinica ID
+  type: BIGINT
+  is_dttm: false
+  is_active: true
+  groupby: true
+  filterable: true
+  expression: ""
+  description: Identificador de la clinica
+- column_name: clinica
+  verbose_name: Clinica
+  type: VARCHAR
+  is_dttm: false
+  is_active: true
+  groupby: true
+  filterable: true
+  expression: ""
+  description: Nombre de la clinica
+- column_name: anio_mes
+  verbose_name: Periodo
+  type: VARCHAR
+  is_dttm: false
+  is_active: true
+  groupby: true
+  filterable: true
+  expression: ""
+  description: Periodo mensual en formato AAAA-MM
+- column_name: profesional
+  verbose_name: Profesional
+  type: VARCHAR
+  is_dttm: false
+  is_active: true
+  groupby: true
+  filterable: true
+  expression: ""
+- column_name: servicio
+  verbose_name: Servicio
+  type: VARCHAR
+  is_dttm: false
+  is_active: true
+  groupby: true
+  filterable: true
+  expression: ""
+- column_name: estado
+  verbose_name: Estado
+  type: VARCHAR
+  is_dttm: false
+  is_active: true
+  groupby: true
+  filterable: true
+  expression: ""
+- column_name: citas
+  verbose_name: Citas
+  type: BIGINT
+  is_dttm: false
+  is_active: true
+  groupby: false
+  filterable: true
+  expression: ""
+metrics:
+- metric_name: total_citas
+  verbose_name: Total de citas
+  metric_type: sum
+  expression: SUM(citas)
+  d3format: ",d"
+  description: Numero total de citas
+uuid: 53d83d5f-916b-5dd7-a038-2184d04a289e
+database_uuid: 6f9fe7b1-719c-5c52-815e-c4654f1452a0
+version: 1.0.0
+normalize_columns: false
+always_filter_main_dttm: false
+filter_select_enabled: true

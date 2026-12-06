@@ -1,0 +1,84 @@
+table_name: tasa_cancelacion
+main_dttm_col: null
+catalog: null
+schema: null
+sql: ""
+columns:
+- column_name: clinica_id
+  verbose_name: Clinica ID
+  type: BIGINT
+  is_dttm: false
+  is_active: true
+  groupby: true
+  filterable: true
+  expression: ""
+  description: Identificador de la clinica
+- column_name: clinica
+  verbose_name: Clinica
+  type: VARCHAR
+  is_dttm: false
+  is_active: true
+  groupby: true
+  filterable: true
+  expression: ""
+- column_name: anio_mes
+  verbose_name: Periodo
+  type: VARCHAR
+  is_dttm: false
+  is_active: true
+  groupby: true
+  filterable: true
+  expression: ""
+- column_name: profesional
+  verbose_name: Profesional
+  type: VARCHAR
+  is_dttm: false
+  is_active: true
+  groupby: true
+  filterable: true
+  expression: ""
+- column_name: servicio
+  verbose_name: Servicio
+  type: VARCHAR
+  is_dttm: false
+  is_active: true
+  groupby: true
+  filterable: true
+  expression: ""
+- column_name: canceladas
+  verbose_name: Canceladas
+  type: BIGINT
+  is_dttm: false
+  is_active: true
+  groupby: false
+  filterable: true
+  expression: ""
+- column_name: base_sin_reprogramadas
+  verbose_name: Base sin reprogramadas
+  type: BIGINT
+  is_dttm: false
+  is_active: true
+  groupby: false
+  filterable: true
+  expression: ""
+- column_name: tasa_cancelacion
+  verbose_name: Tasa de cancelacion
+  type: DOUBLE
+  is_dttm: false
+  is_active: true
+  groupby: false
+  filterable: true
+  expression: ""
+metrics:
+- metric_name: tasa_cancelacion_agregada
+  verbose_name: Tasa de cancelacion agregada
+  metric_type: derived
+  expression: SUM(canceladas) / NULLIF(SUM(base_sin_reprogramadas), 0)
+  d3format: ".1%"
+  description: Numerador y denominador agregados antes de dividir
+uuid: 6975a9a0-4db0-5059-8c27-42363cdc8656
+database_uuid: 6f9fe7b1-719c-5c52-815e-c4654f1452a0
+version: 1.0.0
+normalize_columns: false
+always_filter_main_dttm: false
+filter_select_enabled: true
