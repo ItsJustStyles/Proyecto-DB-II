@@ -1,0 +1,180 @@
+﻿{
+  "timestamp_utc": "2026-12-06T19:03:46.196668+00:00",
+  "base_datos": "medicitas_perf",
+  "volumen_citas": 220000,
+  "particiones_totales": 12,
+  "parametros": {
+    "clinica_id": 1,
+    "anio": 2026,
+    "repeticiones": 5
+  },
+  "warmup_ms": 2190.66,
+  "equivalencia_resultados": true,
+  "filas_resultado": 15,
+  "muestra_resultado": [
+    {
+      "especialidad": "Especialidad 1",
+      "estado_codigo": "ATENDIDA",
+      "total_citas": 2060,
+      "atendidas": 2060,
+      "ausentes": 0,
+      "canceladas": 0,
+      "anticipacion_prom_h": 119.57
+    },
+    {
+      "especialidad": "Especialidad 1",
+      "estado_codigo": "AUSENTE",
+      "total_citas": 461,
+      "atendidas": 0,
+      "ausentes": 461,
+      "canceladas": 0,
+      "anticipacion_prom_h": 123.62
+    },
+    {
+      "especialidad": "Especialidad 1",
+      "estado_codigo": "CANCELADA",
+      "total_citas": 392,
+      "atendidas": 0,
+      "ausentes": 0,
+      "canceladas": 392,
+      "anticipacion_prom_h": 121.63
+    },
+    {
+      "especialidad": "Especialidad 1",
+      "estado_codigo": "REPROGRAMADA",
+      "total_citas": 94,
+      "atendidas": 0,
+      "ausentes": 0,
+      "canceladas": 0,
+      "anticipacion_prom_h": 0.0
+    },
+    {
+      "especialidad": "Especialidad 1",
+      "estado_codigo": "RESERVADA",
+      "total_citas": 1586,
+      "atendidas": 0,
+      "ausentes": 0,
+      "canceladas": 0,
+      "anticipacion_prom_h": 122.05
+    },
+    {
+      "especialidad": "Especialidad 2",
+      "estado_codigo": "ATENDIDA",
+      "total_citas": 3113,
+      "atendidas": 3113,
+      "ausentes": 0,
+      "canceladas": 0,
+      "anticipacion_prom_h": 117.62
+    },
+    {
+      "especialidad": "Especialidad 2",
+      "estado_codigo": "AUSENTE",
+      "total_citas": 674,
+      "atendidas": 0,
+      "ausentes": 674,
+      "canceladas": 0,
+      "anticipacion_prom_h": 120.49
+    },
+    {
+      "especialidad": "Especialidad 2",
+      "estado_codigo": "CANCELADA",
+      "total_citas": 564,
+      "atendidas": 0,
+      "ausentes": 0,
+      "canceladas": 564,
+      "anticipacion_prom_h": 119.3
+    },
+    {
+      "especialidad": "Especialidad 2",
+      "estado_codigo": "REPROGRAMADA",
+      "total_citas": 153,
+      "atendidas": 0,
+      "ausentes": 0,
+      "canceladas": 0,
+      "anticipacion_prom_h": 0.0
+    },
+    {
+      "especialidad": "Especialidad 2",
+      "estado_codigo": "RESERVADA",
+      "total_citas": 2416,
+      "atendidas": 0,
+      "ausentes": 0,
+      "canceladas": 0,
+      "anticipacion_prom_h": 121.56
+    },
+    {
+      "especialidad": "Especialidad 3",
+      "estado_codigo": "ATENDIDA",
+      "total_citas": 3112,
+      "atendidas": 3112,
+      "ausentes": 0,
+      "canceladas": 0,
+      "anticipacion_prom_h": 119.55
+    },
+    {
+      "especialidad": "Especialidad 3",
+      "estado_codigo": "AUSENTE",
+      "total_citas": 675,
+      "atendidas": 0,
+      "ausentes": 675,
+      "canceladas": 0,
+      "anticipacion_prom_h": 119.53
+    },
+    {
+      "especialidad": "Especialidad 3",
+      "estado_codigo": "CANCELADA",
+      "total_citas": 554,
+      "atendidas": 0,
+      "ausentes": 0,
+      "canceladas": 554,
+      "anticipacion_prom_h": 124.85
+    },
+    {
+      "especialidad": "Especialidad 3",
+      "estado_codigo": "REPROGRAMADA",
+      "total_citas": 125,
+      "atendidas": 0,
+      "ausentes": 0,
+      "canceladas": 0,
+      "anticipacion_prom_h": 0.0
+    },
+    {
+      "especialidad": "Especialidad 3",
+      "estado_codigo": "RESERVADA",
+      "total_citas": 2403,
+      "atendidas": 0,
+      "ausentes": 0,
+      "canceladas": 0,
+      "anticipacion_prom_h": 120.55
+    }
+  ],
+  "variante_A_baseline": {
+    "tiempos_ms": [
+      626.42,
+      489.88,
+      452.45,
+      462.37,
+      440.58
+    ],
+    "media_ms": 494.34,
+    "mediana_ms": 462.37,
+    "desviacion_std_ms": 76.04,
+    "min_ms": 440.58,
+    "max_ms": 626.42
+  },
+  "variante_B_optimizada": {
+    "tiempos_ms": [
+      691.6,
+      389.5,
+      336.02,
+      304.0,
+      262.67
+    ],
+    "media_ms": 396.76,
+    "mediana_ms": 336.02,
+    "desviacion_std_ms": 171.21,
+    "min_ms": 262.67,
+    "max_ms": 691.6
+  },
+  "reduccion_tiempo_promedio_pct": 19.74
+}
