@@ -52,10 +52,11 @@ services:
       - -password=${DB_PASSWORD}
       - -placeholders.medicitas_app_password=${MEDICITAS_APP_PASSWORD}
       - -placeholders.etl_password=${ETL_DB_PASSWORD}
+      - -locations=filesystem:/flyway/sql/migrations,filesystem:/flyway/sql/seeds/dev
       - -baselineOnMigrate=true
       - migrate
     volumes:
-      - "./App/Base de datos/Scripts:/flyway/sql"
+      - "./database:/flyway/sql:ro"
 
   keycloak:
     image: quay.io/keycloak/keycloak:26.0
@@ -70,10 +71,13 @@ services:
       SUPERSET_OIDC_CLIENT_SECRET: ${SUPERSET_OIDC_CLIENT_SECRET}
       SUPERSET_PUBLIC_URL: ${SUPERSET_PUBLIC_URL:-http://localhost/superset}
     volumes:
-      - ./App/keycloak:/opt/keycloak/data/import:ro
+      - ./infra/keycloak:/opt/keycloak/data/import:ro
 
   app:
-    build: ./App/Backend
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: runtime
     deploy:
       replicas: ${APP_REPLICAS:-2}
     environment:
@@ -102,75 +106,15 @@ services:
     ports:
       - "${GATEWAY_PORT:-80}:80"
     volumes:
-      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./infra/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
     depends_on:
       - app
       - keycloak
       - superset
 
-  # Pruebas automatizadas:
-  db_test:
-    image: postgres:16
-    container_name: medicitas_test
-    profiles: ["test"]
-    environment:
-      POSTGRES_USER: ${DB_USER}
-      POSTGRES_PASSWORD: ${DB_PASSWORD}
-      POSTGRES_DB: ${DB_NAME}_test
-    ports:
-      - "5434:5432"
-    tmpfs:
-      - /var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}_test"]
-      interval: 5s
-      timeout: 3s
-      retries: 10
-
-  flyway_test:
-    image: flyway/flyway:latest
-    profiles: ["test"]
-    depends_on:
-      db_test:
-        condition: service_healthy
-    command:
-      - -url=jdbc:postgresql://db_test:5432/${DB_NAME}_test
-      - -user=${DB_USER}
-      - -password=${DB_PASSWORD}
-      - -placeholders.medicitas_app_password=${MEDICITAS_APP_PASSWORD}
-      - -placeholders.etl_password=${ETL_DB_PASSWORD}
-      - -locations=filesystem:/flyway/sql,filesystem:/flyway/tests
-      - -baselineOnMigrate=true
-      - migrate
-    volumes:
-      - "./App/Base de datos/Scripts:/flyway/sql"
-      - "./App/Base de datos/Tests:/flyway/tests"
-
-  app_test:
-    build: ./App/Backend
-    profiles: ["test"]
-    environment:
-      DATABASE_URL: postgresql://medicitas_app:${MEDICITAS_APP_PASSWORD}@db_test:5432/${DB_NAME}_test
-      REDIS_URL: redis://redis:6379/1
-      CACHE_TTL_SECONDS: ${CACHE_TTL_SECONDS}
-      TEST_KEYCLOAK_TOKEN_URL: http://keycloak:8080/realms/${KEYCLOAK_REALM}/protocol/openid-connect/token
-      OIDC_ISSUER: ${KEYCLOAK_PUBLIC_URL:-http://localhost}/realms/${KEYCLOAK_REALM}
-      OIDC_JWKS_URL: http://keycloak:8080/realms/${KEYCLOAK_REALM}/protocol/openid-connect/certs
-      OIDC_CLIENT_ID: ${KEYCLOAK_CLIENT_ID}
-      SLOT_STEP_MIN: ${SLOT_STEP_MIN}
-    ports:
-      - "8001:8000"
-    depends_on:
-      db_test:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-      flyway_test:
-        condition: service_completed_successfully
-
   # Analisis:
   etl-worker:
-    build: ./Analytics
+    build: ./analytics
     image: medicitas-analytics:4.3.0
     container_name: medicitas_etl_runner
     entrypoint: ["tail", "-f", "/dev/null"]
@@ -234,7 +178,7 @@ services:
     ports:
       - "${AIRFLOW_PORT:-8082}:8080"
     volumes:
-      - ./Analytics/dags:/opt/airflow/dags
+      - ./analytics/dags:/opt/airflow/dags
       - etl_datos:/datos
       - /var/run/docker.sock:/var/run/docker.sock
     depends_on:
@@ -256,7 +200,7 @@ services:
       retries: 10
 
   hive_metastore:
-    build: ./Infraestructura/Hive
+    build: ./infra/hive
     user: root  # puede crear carpetas en /datos/warehouse
     environment:
       SERVICE_NAME: metastore
@@ -332,7 +276,7 @@ services:
       retries: 10
 
   superset_init:
-    build: ./Infraestructura/Superset
+    build: ./infra/superset
     image: medicitas-superset:6.1.0
     environment: *superset-environment
     command: ["bash", "-c", "superset db upgrade && superset init"]
@@ -342,12 +286,12 @@ services:
     restart: "no"
 
   superset_bootstrap:
-    build: ./Infraestructura/Superset
+    build: ./infra/superset
     image: medicitas-superset:6.1.0
     environment: *superset-environment
     command: ["python", "/app/medicitas/bootstrap.py"]
     volumes:
-      - ./Analytics/sql/indicadores:/app/medicitas/sql/indicadores:ro
+      - ./analytics/sql/indicadores:/app/medicitas/sql/indicadores:ro
     depends_on:
       superset_init:
         condition: service_completed_successfully
@@ -358,7 +302,7 @@ services:
     restart: "no"
 
   superset:
-    build: ./Infraestructura/Superset
+    build: ./infra/superset
     image: medicitas-superset:6.1.0
     environment: *superset-environment
     volumes:
