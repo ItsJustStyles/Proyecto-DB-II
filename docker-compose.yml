@@ -256,7 +256,7 @@ services:
       retries: 10
 
   hive_metastore:
-    build: ./Infraestructura/hive
+    build: ./Infraestructura/Hive
     user: root  # puede crear carpetas en /datos/warehouse
     environment:
       SERVICE_NAME: metastore
