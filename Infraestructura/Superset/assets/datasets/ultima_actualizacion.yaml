@@ -13,14 +13,6 @@ columns:
   filterable: true
   expression: ""
   description: Identificador de la clinica
-- column_name: clinica
-  verbose_name: Clinica
-  type: VARCHAR
-  is_dttm: false
-  is_active: true
-  groupby: true
-  filterable: true
-  expression: ""
 - column_name: actualizado_en_utc
   verbose_name: Actualizado en UTC
   type: TIMESTAMP

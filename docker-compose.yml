@@ -188,6 +188,28 @@ services:
       flyway:
         condition: service_completed_successfully
 
+  # Crea el warehouse vacio (base y tablas en el metastore) para que Superset
+  # pueda importar sus datasets aunque todavia no haya datos.
+  warehouse_init:
+    image: medicitas-analytics:4.3.0
+    command: ["python", "load.py"]
+    environment:
+      DB_HOST: db
+      DB_NAME: ${DB_NAME}
+      DB_PORT: ${DB_PORT}
+      ETL_DB_PASSWORD: ${ETL_DB_PASSWORD}
+      DATOS_DIR: /datos
+      DW_DATABASE: ${DW_DATABASE:-medicitas_dw}
+      HIVE_METASTORE_URI: ${HIVE_METASTORE_URL}
+    volumes:
+      - etl_datos:/datos
+    depends_on:
+      etl-worker:
+        condition: service_started
+      hive_metastore:
+        condition: service_healthy
+    restart: "no"
+
   airflow:
     image: apache/airflow:2.10.3-python3.11
     container_name: medicitas_airflow
@@ -328,6 +350,8 @@ services:
       - ./Analytics/sql/indicadores:/app/medicitas/sql/indicadores:ro
     depends_on:
       superset_init:
+        condition: service_completed_successfully
+      warehouse_init:
         condition: service_completed_successfully
       spark-thrift-server:
         condition: service_healthy

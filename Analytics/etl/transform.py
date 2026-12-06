@@ -106,6 +106,17 @@ def obtener_lotes_pendientes(lote_especifico: str | None = None) -> list[str]:
     return candidatos
 
 
+def _tiene_parquet(ruta: str) -> bool:
+    """True solo si la carpeta contiene datos Parquet.
+
+    Una tabla recien catalogada en Hive (warehouse_init) crea la carpeta vacia;
+    leerla con spark.read.parquet falla por no poder inferir el esquema.
+    """
+    return os.path.isdir(ruta) and bool(
+        glob.glob(os.path.join(ruta, "**", "*.parquet"), recursive=True)
+    )
+
+
 # ---------- Dimensiones (SCD Tipo 1 con claves sustitutas estables) ----------
 def _asignar_sk_estable(
     spark: SparkSession,
@@ -115,7 +126,7 @@ def _asignar_sk_estable(
     claves_negocio: list[str],
 ) -> DataFrame:
     """Conserva *_sk existentes en warehouse y genera nuevas claves secuenciales para altas."""
-    if os.path.exists(ruta_wh):
+    if _tiene_parquet(ruta_wh):
         df_prev = spark.read.parquet(ruta_wh).select(*claves_negocio, col_sk)
         max_sk = df_prev.agg(max_(col(col_sk))).first()[0] or 0
         df_joined = df_nuevo.join(df_prev, on=claves_negocio, how="left")
@@ -220,7 +231,7 @@ def construir_dim_fecha(spark: SparkSession, df_hechos: DataFrame) -> DataFrame:
     nuevas = fechas_inicio.union(fechas_creacion).filter(col("fecha").isNotNull()).distinct()
 
     ruta_wh = os.path.join(config.WAREHOUSE_DIR, "dim_fecha")
-    if os.path.exists(ruta_wh):
+    if _tiene_parquet(ruta_wh):
         previas = spark.read.parquet(ruta_wh).select(col("fecha"))
         todas = nuevas.union(previas).distinct()
     else:
@@ -373,7 +384,7 @@ def combinar_con_warehouse_por_particion(
     ruta_fact = os.path.join(config.WAREHOUSE_DIR, "fact_cita")
     particiones_lote = {r["anio_mes"] for r in df_lote.select("anio_mes").distinct().collect()}
 
-    if not os.path.exists(ruta_fact):
+    if not _tiene_parquet(ruta_fact):
         return df_lote, sorted(particiones_lote)
 
     df_wh = spark.read.parquet(ruta_fact)

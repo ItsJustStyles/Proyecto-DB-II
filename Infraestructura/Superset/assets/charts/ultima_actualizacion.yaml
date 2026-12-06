@@ -6,7 +6,7 @@ params:
   viz_type: table
   query_mode: raw
   all_columns:
-  - clinica
+  - clinica_id
   - actualizado_en_utc
   - ultimo_lote
   groupby: []

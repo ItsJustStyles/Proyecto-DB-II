@@ -10,7 +10,6 @@ position:
     id: ROOT_ID
     type: ROOT
     children:
-    - HEADER_ID
     - GRID_ID
   HEADER_ID:
     id: HEADER_ID
@@ -20,6 +19,8 @@ position:
   GRID_ID:
     id: GRID_ID
     type: GRID
+    parents:
+    - ROOT_ID
     children:
     - ROW-indicadores
     - ROW-actualizacion
@@ -28,6 +29,9 @@ position:
   ROW-indicadores:
     id: ROW-indicadores
     type: ROW
+    parents:
+    - ROOT_ID
+    - GRID_ID
     children:
     - CHART-citas
     - CHART-ausentismo
@@ -38,6 +42,9 @@ position:
   ROW-actualizacion:
     id: ROW-actualizacion
     type: ROW
+    parents:
+    - ROOT_ID
+    - GRID_ID
     children:
     - CHART-actualizacion
     meta:
@@ -46,6 +53,10 @@ position:
     id: CHART-citas
     type: CHART
     children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-indicadores
     meta:
       chartId: 1
       uuid: 490d06d7-05f1-5f2e-9286-6ea039c8d69d
@@ -56,6 +67,10 @@ position:
     id: CHART-ausentismo
     type: CHART
     children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-indicadores
     meta:
       chartId: 2
       uuid: 017ac6dc-8943-5b32-870e-6d6ca2ae79ba
@@ -66,6 +81,10 @@ position:
     id: CHART-cancelacion
     type: CHART
     children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-indicadores
     meta:
       chartId: 3
       uuid: b3a70970-fa67-5280-8833-3027689d502c
@@ -76,6 +95,10 @@ position:
     id: CHART-anticipacion
     type: CHART
     children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-indicadores
     meta:
       chartId: 4
       uuid: 7daa8f6e-a100-5c72-aa37-e6de96123ed1
@@ -86,6 +109,10 @@ position:
     id: CHART-actualizacion
     type: CHART
     children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-actualizacion
     meta:
       chartId: 5
       uuid: 5f59e5d7-9bcf-5b63-90d1-0c4e76506c30
