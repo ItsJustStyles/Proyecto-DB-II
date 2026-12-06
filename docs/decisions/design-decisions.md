@@ -2,7 +2,7 @@
 
 ## 10. Decisiones de diseño
 
-Cada decisión se acompaña de su argumento: alternativas consideradas, qué se ganó y qué se sacrificó. El detalle completo de multi-tenancy está en [`docs/decisions/`](docs/decisions/).
+Cada decisión se acompaña de su argumento: alternativas consideradas, qué se ganó y qué se sacrificó. El detalle completo de multi-tenancy está en [`docs/decisions/`](./).
 
 ### 10.1 Multi-tenancy: tabla compartida con columna discriminadora
 

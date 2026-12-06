@@ -189,7 +189,7 @@ La prueba `test_cache_disponibilidad::test_medicion_latencia_antes_y_despues_de_
 Metodología: se elige un día hábil a 60 días, que ninguna prueba consulta, para forzar un *miss* real (consulta a PostgreSQL, cálculo de espacios y escritura en Redis). Luego se hacen 30 consultas idénticas servidas desde Redis y se verifica que todas devuelven los mismos espacios que el *miss*. La latencia se mide por HTTP desde el cliente de pruebas, por lo que incluye la validación del token y la resolución de la identidad, además del acceso al dato. Se reporta el promedio y la mediana de los *hits* frente a un único *miss*. La medición se hizo en una máquina de desarrollo con Docker en Windows y con los datos semilla, que son pocos; los valores absolutos varían entre corridas y la diferencia debería crecer con más datos, porque el *miss* cuesta más cuanto más citas haya que leer y el *hit* no.
 ### 15.6 Índices y planes de ejecución
 
-Cada índice se justifica con el plan de la consulta que pretende servir, empezando por RF7. Los planes se obtuvieron con `EXPLAIN (ANALYZE, BUFFERS)` sobre un volumen de prueba cargado **dentro de una transacción que termina en `ROLLBACK`**, de modo que la base queda intacta. El script completo está en [`database/migrations/explain_indices.sql`](database/migrations/explain_indices.sql).
+Cada índice se justifica con el plan de la consulta que pretende servir, empezando por RF7. Los planes se obtuvieron con `EXPLAIN (ANALYZE, BUFFERS)` sobre un volumen de prueba cargado **dentro de una transacción que termina en `ROLLBACK`**, de modo que la base queda intacta. El script completo está en [`database/migrations/explain_indices.sql`](../../database/migrations/explain_indices.sql).
 
 ```bash
 # Bash

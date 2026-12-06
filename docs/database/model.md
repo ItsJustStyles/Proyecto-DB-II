@@ -2,7 +2,7 @@
 
 ## 9. Modelo de datos
 
-El esquema se define en [`database/migrations/V1__init.sql`](database/migrations/V1__init.sql). El diccionario de datos completo, atributo por atributo, está en [`docs/database/`](docs/database/).
+El esquema se define en [`database/migrations/V1__init.sql`](../../database/migrations/V1__init.sql). El diccionario de datos completo, atributo por atributo, está en [`docs/database/`](./).
 
 ### Diagrama entidad-relación
 
