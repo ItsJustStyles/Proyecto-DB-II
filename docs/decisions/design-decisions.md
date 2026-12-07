@@ -134,3 +134,73 @@ Cada índice sirve una consulta concreta. Las *exclusion constraints* de `cita` 
 | `ix_bitacora_usuario` | `bitacora_auditoria` | `(clinica_id, usuario_id)` | Bitácora por usuario (RF19) |
 
 **Plan de ejecución que justifica los índices (`EXPLAIN ANALYZE` de RF7):** _ver [§14.6](../testing/README.md#156-índices-y-planes-de-ejecución)._
+
+### 10.7 Extracción incremental con `cambio_seq` y bloqueo compartido
+
+**Contexto.** El ETL no puede leer el OLTP mientras la aplicación escribe, ni volver a leer todo el histórico en cada corrida.
+
+**Decisión.** `cita` lleva `version` y `cambio_seq`. Un trigger `BEFORE INSERT OR UPDATE` asigna `version = 1` en altas y `OLD.version + 1` en cambios, y `cambio_seq = nextval('cita_cambio_seq')` siempre. La extracción abre una transacción de control, ejecuta `fn_etl_bloquear_origen()` (`LOCK TABLE cita, clinica, profesional, servicio IN SHARE MODE`) y lee la ventana `cambio_seq > :desde` antes de hacer `commit`. El `SHARE` permite lecturas concurrentes y bloquea escrituras hasta el fin de la transacción.
+
+**Alternativas descartadas.** (a) `actualizada_en > :desde`: dos escrituras en el mismo instante pueden dejar fuera una fila o duplicar otra; además `actualizada_en` no cambia si un `UPDATE` escribe el mismo valor. (b) Leer todo el histórico en cada corrida: correcto pero O(histórico) y sin ventana reproducible. (c) `SELECT ... FOR UPDATE` o bloqueo exclusivo: detendría también las lecturas de la aplicación. (d) Captura lógica (CDC): infraestructura que no aporta valor en esta etapa.
+
+**Consecuencias.** Las escrituras al OLTP se pausan durante la lectura de la ventana (segundos, no minutos). Un `UPDATE` que no cambia valores también consume una versión; es correcto, solo genera trabajo extra. `cambio_seq` es global, no por clínica: la ventana mezcla clínicas y el ETL las separa después. El índice `ix_cita_cambio_seq` mantiene la consulta acotada.
+
+### 10.8 Publicación atómica con `.tmp`, manifiesto y renombrado
+
+**Contexto.** Un proceso que muere a mitad de escritura no puede dejar un lote a medio publicar ni un checkpoint que afirme que se publicó algo incompleto.
+
+**Decisión.** Cada etapa escribe en `<lote>.tmp`, escribe su manifiesto y solo entonces renombra el directorio a `lote_*`. Los archivos de estado y checkpoint se escriben en `.tmp` y se reemplazan con `os.replace`. Un lote solo es visible para la etapa siguiente cuando su manifiesto dice `COMPLETO` o `LISTO_PARA_PUBLICAR`.
+
+**Alternativas descartadas.** (a) Escribir directo en el destino: un fallo deja archivos huérfanos indistinguibles de un lote válido. (b) Marcar el manifiesto al final sin renombrar: el lector tendría que tolerar directorios parciales. (c) Base de datos de estado: añade una dependencia para un problema que el sistema de archivos ya resuelve.
+
+**Consecuencias.** Un fallo deja un `.tmp` y el checkpoint sin avanzar; la siguiente corrida limpia y repite la ventana. Hay trabajo repetido, nunca pérdida ni duplicación. El renombrado es atómico dentro del mismo volumen (`etl_datos`). No hay *lock* de directorio entre procesos: el `pg_try_advisory_lock` de la extracción y el `max_active_runs = 1` del DAG evitan corridas simultáneas en el uso previsto.
+
+### 10.9 Idempotencia por `(clinica_id, cita_id)`, versión y reconstrucción de partición
+
+**Contexto.** Una cita puede cambiar varias veces dentro de una ventana o entre ventanas, y una reprogramación puede moverla de mes. Reprocesar un lote no puede duplicar filas ni revertir una versión más nueva.
+
+**Decisión.** El grano de `fact_cita` es `(clinica_id, cita_id)`. La transformación deduplica por esa clave quedándose con `version` y `cambio_seq` más altos. Para publicar, detecta los `anio_mes` del lote y también los meses donde ya existían esas citas, lee el warehouse anterior de esas particiones, lo une con el lote y vuelve a deduplicar. Después reemplaza la partición completa.
+
+**Alternativas descartadas.** (a) `INSERT` incremental sin deduplicar: duplica y deja dos versiones visibles. (b) `MERGE`/`UPSERT` sobre Parquet: no existe en el formato ni en el catálogo. (c) Borrar y reescribir todo el warehouse: correcto pero O(histórico) por corrida. (d) Guardar historial de versiones (SCD2 del hecho): el caso de uso pide el estado vigente, no la evolución.
+
+**Consecuencias.** Reprocesar el mismo lote produce el mismo resultado. Una versión antigua que llegue tarde no pisa a una nueva. El costo es reconstruir la partición completa, aceptable con el volumen actual y proporcional al mes. No se puede auditar la evolución de una cita en el warehouse; para eso está la bitácora del OLTP.
+
+### 10.10 Publicación con respaldo, gate de consultas y recuperación
+
+**Contexto.** Reemplazar particiones no es una operación atómica a nivel de directorio: entre la primera y la última escritura el warehouse puede estar incompleto, y una consulta concurrente lo vería.
+
+**Decisión.** Antes de tocar datos, `load.py` copia a `/datos/warehouse/.backup_<lote>/` las dimensiones, las particiones afectadas y `etl_control_cargas`. Luego cierra el gate (`etl_estado_publicacion.consultas_habilitadas = 0`, estado `PUBLICANDO`) y los cuatro indicadores (más la marca de última carga) filtran por `max(consultas_habilitadas) = 1`. Publica dimensiones y particiones, registra la carga y reabre el gate en `DISPONIBLE`. Si falla, deja `FALLIDO_BLOQUEADO` y el respaldo; la siguiente ejecución restaura y reabre el gate.
+
+**Alternativas descartadas.** (a) Publicar sin gate: una consulta puede leer una dimensión nueva con particiones viejas. (b) Bloquear el catálogo: afecta a todo el warehouse y no distingue consultas. (c) Copia completa del warehouse antes de cada lote: garantiza lo mismo con mucho más espacio y tiempo. (d) *Blue/green* de directorios: elegante, pero el catálogo Hive apunta a una ruta fija y habría que actualizarlo también.
+
+**Consecuencias.** Mientras se publica, el dashboard muestra “sin datos” en lugar de datos mezclados. La recuperación es automática al reintentar, pero **nadie la dispara sola**: sin un `load.py` posterior, el gate queda cerrado hasta que alguien lo ejecute. El respaldo ocupa el tamaño de las particiones afectadas, no del warehouse entero, y se borra al terminar bien. Si el respaldo desaparece antes de recuperar, hay que reconstruir el warehouse; el sistema lo detecta y falla de forma explícita.
+
+### 10.11 SCD Tipo 1 con clave sustitutiva estable, foto completa y `anio_mes` local
+
+**Contexto.** Las dimensiones cambian poco (nombre, especialidad, estado activo). El hecho necesita claves estables y una fecha de partición coherente con el negocio.
+
+**Decisión.** Las dimensiones son SCD Tipo 1: se conserva la misma `*_sk` y se actualiza el atributo. Las claves sustitutivas nuevas se asignan de forma determinista por encima del máximo actual, ordenadas por clave de negocio. Las dimensiones se reconstruyen completas en cada publicación. `fact_cita` se particiona por `anio_mes` calculado sobre la **fecha local de atención** (`dim_clinica.zona_horaria`), con dos roles de `dim_fecha`: fecha de inicio y fecha de creación.
+
+**Alternativas descartadas.** (a) SCD Tipo 2: guarda historia de la dimensión, pero los indicadores piden el valor vigente y añade joins por rango. (b) `SERIAL` o `IDENTITY` en Parquet: no existe; la asignación determinista evita que dos publicaciones generen claves distintas para la misma fila. (c) Particionar por UTC: una cita nocturna caería en el mes equivocado para la clínica. (d) Una dimensión de fecha por rol: duplica una tabla pequeña sin ganancia.
+
+**Consecuencias.** Un cambio de nombre de profesional reescribe la historia: todos los hechos pasados muestran el nombre actual. Es una decisión consciente de simplicidad; si se necesitara “cómo se llamaba en el momento de la cita”, habría que pasar a SCD2. La reconstrucción completa de dimensiones es barata por su tamaño. La zona horaria por clínica permite que dos clínicas agrupen el mismo instante en meses distintos, que es lo correcto para su operación.
+
+### 10.12 Superset con OIDC, RLS por clínica y caché deshabilitada
+
+**Contexto.** El warehouse no tiene RLS de motor: Spark Thrift no aplica las políticas de PostgreSQL. El dashboard debe aislar clínicas sin duplicar la lógica en cada gráfico.
+
+**Decisión.** Superset usa OIDC contra Keycloak, sin usuarios locales con contraseña. Los grupos del *realm* se mapean a roles (`Admin`, `Gamma` + `Base` + `Clinica_N`). `superset_bootstrap` crea para cada dataset cinco reglas con el mismo `group_key`: `1 = 0` para `Base` y `clinica_id = N` para `Clinica_N`; se combinan con OR. Las cuentas de clínica solo reciben los cinco datasets del dashboard, sin `can_read` sobre `Database` ni SQL Lab. Todas las cachés son `NullCache`.
+
+**Alternativas descartadas.** (a) Usuarios locales: otra credencial que rotar y otro lugar donde vive la identidad. (b) Filtrar por clínica en cada gráfico: una consulta nueva puede olvidarlo. (c) RLS en Spark Thrift: no existe una política equivalente y `auth=NONE` no identifica usuario. (d) Caché con clave por usuario: correcta en teoría, fácil de romper al añadir una consulta o un *endpoint*.
+
+**Consecuencias.** El aislamiento depende de que toda consulta pase por Superset; el acceso directo a Thrift lo salta. Sin caché, cada vista vuelve a consultar Spark, lo que es aceptable en local y honesto en evaluación. La clínica 3 tiene roles y reglas pero no usuario ni datos: demuestra el mecanismo, no un caso de uso real. La RLS de Superset no sustituye a la de PostgreSQL; son capas distintas para planos distintos.
+
+### 10.13 Airflow orquestando con `docker exec` y el socket del host
+
+**Contexto.** Airflow debe ejecutar PySpark, pero la imagen de Airflow no incluye el entorno de `medicitas-analytics:4.3.0`. Replicarlo dentro del contenedor de Airflow duplicaría dependencias y tamaño.
+
+**Decisión.** El DAG `medicitas_etl_diario` usa `BashOperator` con `docker exec medicitas_etl_runner python ...`. Airflow monta `/var/run/docker.sock` y descarga la CLI de Docker al arrancar. El contenedor de trabajo tiene un nombre fijo (`medicitas_etl_runner`) y el DAG usa `max_active_runs = 1` y `SequentialExecutor`.
+
+**Alternativas descartadas.** (a) Instalar PySpark en la imagen de Airflow: imagen más pesada, versiones duplicadas y un segundo entorno que mantener. (b) `KubernetesPodOperator` o `DockerOperator`: más correcto en producción, pero exige un clúster o un *daemon* accesible y no aporta en local. (c) `SSHOperator` al host: otra credencial y otro puerto. (d) Un `cron` del host: pierde la interfaz, los reintentos y la bitácora del DAG.
+
+**Consecuencias.** Airflow queda acoplado al nombre del contenedor y al socket de Docker: renombrar `medicitas_etl_runner`, no levantar `etl-worker` o no montar el socket rompe el DAG. El socket da a Airflow control efectivo sobre Docker; es aceptable solo en un equipo local de evaluación. En producción correspondería un ejecutor nativo (Kubernetes, Celery con imágenes propias) sin acceso al socket del host. `SequentialExecutor` limita a una tarea a la vez, suficiente para un DAG diario.

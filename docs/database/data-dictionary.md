@@ -411,6 +411,15 @@ Núcleo transaccional. Una cita ocupa un intervalo de la agenda de un profesiona
     - fk: cita(clinica_id, cita_id) (compuesta)
     - null: si
     - descripcion: En una reprogramación, la cita anterior (marcada REPROGRAMADA) de la que proviene esta.
+- version
+    - tipo: integer
+    - null: no
+    - default: 1
+    - descripcion: Versión de la fila. La asigna el trigger `trg_cita_version` (`1` en INSERT, `OLD.version + 1` en UPDATE); no se escribe desde la aplicación. La usa el ETL para deduplicar.
+- cambio_seq
+    - tipo: bigint
+    - null: no
+    - descripcion: Secuencia monótona de cambios asignada por `nextval('cita_cambio_seq')` en el mismo trigger. La extracción incremental filtra `cambio_seq > punto_de_control`; el índice `ix_cita_cambio_seq` sirve esa consulta.
 - creada_por
     - tipo: bigint
     - fk: usuario(clinica_id, usuario_id) (compuesta)
@@ -576,10 +585,14 @@ Roles `NOLOGIN` alineados con la matriz de permisos; el login `medicitas_app` (`
 | `db_profesional` | Profesional de salud | SELECT en `cita`, `paciente`, `profesional`, `servicio`, `profesional_servicio`, `horario_atencion` y `bloqueo_agenda`; INSERT/UPDATE/DELETE en `horario_atencion` y `bloqueo_agenda`; UPDATE de `estado_id` y `desenlace_registrado_por` en `cita`; SELECT/INSERT en `nota_clinica` y UPDATE de `contenido`; INSERT en `bitacora_auditoria`. |
 
 Notas:
-- **No se utiliza Row-Level Security.** El esquema no define políticas RLS, de modo que el motor no puede distinguir las filas propias de un profesional. Las restricciones "solo los propios" (horarios, bloqueos, desenlace) y "solo de citas propias" (notas) las aplica la capa de acceso de la aplicación (`exigir_profesional_propio`, `mi_profesional_id`).
-- Los privilegios por rol limitan *qué tablas y columnas* puede tocar cada perfil, pero no *qué filas*: la separación entre clínicas la garantiza la aplicación (filtro `clinica_id` tomado de la identidad) y las claves foráneas compuestas.
+- **Row-Level Security en defensa en profundidad.** `V3__rls.sql` habilita RLS en las diez tablas de negocio con `clinica_id` y define la política `aislamiento_clinica_*` sobre `NULLIF(current_setting('app.clinica_id', true), '')::bigint`. La aplicación fija `app.clinica_id` con `SET LOCAL` al inicio de cada transacción; el filtro explícito por la clínica derivada de la identidad sigue siendo la primera barrera. Las restricciones "solo los propios" (horarios, bloqueos, desenlace) y "solo de citas propias" (notas) las aplica la capa de acceso (`exigir_profesional_propio`, `mi_profesional_id`).
+- Los privilegios por rol limitan *qué tablas y columnas* puede tocar cada perfil; el aislamiento entre clínicas se refuerza con la RLS, el filtro `clinica_id` tomado de la identidad y las claves foráneas compuestas.
 - Ningún rol tiene DELETE sobre datos clínicos ni TRUNCATE sobre ninguna tabla de negocio; el DELETE solo se concede en tablas de configuración (`profesional_servicio`, `horario_atencion`, `bloqueo_agenda`).
 - Cualquier ampliación de la matriz mínima debe documentarse y justificarse.
+
+## Cuenta de servicio del ETL
+
+`medicitas_etl` (`LOGIN`, `BYPASSRLS`) es una cuenta aparte, no un rol de usuario de la aplicación. `V4__etl.sql` le concede `SELECT` por columna sobre `cita` (`cita_id`, `clinica_id`, `profesional_id`, `servicio_id`, `estado_id`, `cita_origen_id`, `inicio`, `fin`, `creada_en`, `actualizada_en`, `version`, `cambio_seq`), `clinica`, `profesional` y `servicio`; `SELECT` completo sobre `especialidad` y `estado_cita`; y `EXECUTE` sobre `fn_etl_bloquear_origen()`. No tiene acceso a `paciente`, `nota_clinica`, datos de contacto ni `motivo_cancelacion`, ni permiso de escritura en el OLTP. Necesita `BYPASSRLS` para leer todas las clínicas en una sola extracción.
 
 ---
 

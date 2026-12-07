@@ -6,7 +6,7 @@ En la arquitectura actual de **MediCitas**, **Keycloak** y las réplicas del bac
 
 ## 1. ¿Cómo funciona el flujo de generación de tokens?
 
-En lugar de que el cliente (Swagger UI, frontend o pruebas) solicite el token directamente a Keycloak (`localhost:8080`), el proceso pasa de forma segura por Nginx y el **Auth Proxy** del backend:
+En lugar de que el cliente (Swagger UI, frontend o pruebas) solicite el token directamente a Keycloak (`keycloak:8080`, interno), el proceso pasa de forma segura por Nginx y el **Auth Proxy** del backend:
 
 ```text
 Cliente (Swagger / App)
@@ -122,3 +122,18 @@ Cuando el `access_token` expire, no es necesario volver a enviar usuario y contr
 | `OIDC_ISSUER` | `http://keycloak:8080/realms/${KEYCLOAK_REALM}` | Emisor esperado (`iss`) dentro del JWT firmado por Keycloak. |
 | `OIDC_JWKS_URL` | `http://keycloak:8080/realms/${KEYCLOAK_REALM}/protocol/openid-connect/certs` | Llaves públicas internas usadas por FastAPI para verificar la firma del token. |
 | `OIDC_CLIENT_ID` | `${KEYCLOAK_CLIENT_ID}` | Identificador del cliente configurado en Keycloak. |
+
+---
+
+## 6. Acceso a Superset
+
+Superset usa el mismo Keycloak como proveedor OIDC, pero con su propio *client* (`medicitas-superset`). No hay usuarios locales con contraseña: el *bootstrap* crea las cuentas y el login redirige a Keycloak. Los grupos del *realm* se mapean a roles:
+
+| Grupo de Keycloak | Rol de Superset | Alcance |
+|---|---|---|
+| `medicitas-superset_admin` | `Admin` | Todas las clínicas |
+| `medicitas-superset_clinica_1` | `Gamma`, `Base`, `Clinica_1` | Solo clínica 1 |
+| `medicitas-superset_clinica_2` | `Gamma`, `Base`, `Clinica_2` | Solo clínica 2 |
+| `medicitas-superset_clinica_3` | `Gamma`, `Base`, `Clinica_3` | Solo clínica 3 |
+
+Se entra en <http://localhost/superset/>. Las cuentas de clínica solo ven el dashboard y sus filtros; no tienen SQL Lab ni acceso a la conexión de base de datos. El detalle de RLS, caché y permisos está en [`docs/analytics/seguridad.md`](analytics/seguridad.md).

@@ -2,7 +2,7 @@
 
 ## 15. Pruebas
 
-La suite vive en `tests/` (`tests/unit/` para las unitarias y `tests/unit/integration/` para las de integración) y usa **pytest**. Tiene dos niveles: pruebas **unitarias**, que aíslan la lógica de dominio y no necesitan la pila, y pruebas de **integración**, que ejercitan la API real, Keycloak real, Redis real y PostgreSQL real levantados por Compose (marcadas con `@pytest.mark.integration`). Cada invariante (I1 a I8) tiene al menos una prueba; la trazabilidad completa está en la [§13](../traceability.md#13-requisitos-funcionales-e-invariantes-trazabilidad).
+La suite vive en `tests/backend/` (`unit/` para las unitarias y `unit/integration/` para las de integración) y usa **pytest**. Tiene dos niveles: pruebas **unitarias**, que aíslan la lógica de dominio y no necesitan la pila, y pruebas de **integración**, que ejercitan la API real, Keycloak real, Redis real y PostgreSQL real levantados por Compose (marcadas con `@pytest.mark.integration`). Cada invariante (I1 a I8) tiene al menos una prueba; la trazabilidad completa está en la [§13](../traceability.md#13-requisitos-funcionales-e-invariantes-trazabilidad).
 
 ### 15.1 Cómo ejecutar las pruebas
 
@@ -26,7 +26,7 @@ docker compose -f docker-compose.yml -f docker-compose.test.yml exec app_test py
 |---|---|
 | Comando único | `docker compose -f docker-compose.yml -f docker-compose.test.yml exec app_test pytest -v -s` |
 | Frameworks y bibliotecas | Python 3.12, `pytest` 9.2, `httpx` (cliente HTTP), `psycopg` (pruebas del motor), `PyJWT` (token con firma ajena) |
-| Ubicación | `tests/unit/` (unitarias) y `tests/unit/integration/` (integración); configuración en `pytest.ini` |
+| Ubicación | `tests/backend/unit/` (unitarias) y `tests/backend/unit/integration/` (integración); configuración en `pytest.ini` |
 | Datos de partida | Datos semilla de `V2__seed.sql` (sin preparación manual) |
 | Duración | 31.51 s para las 96 pruebas |
 
@@ -46,13 +46,27 @@ docker compose -f docker-compose.yml -f docker-compose.test.yml exec app_test py
 
 ### 15.1.1 Pruebas de analítica y Superset
 
-Corren desde el host con la pila levantada, fuera de `app_test`, y necesitan `pytest` y `requests` (`requirements-dev.txt`):
+Corren desde el host con la pila levantada, fuera de `app_test`. Necesitan `pytest`, `requests`, `pyhive` y el resto de dependencias de `requirements-dev.txt`:
 
 ```powershell
-python -m pytest tests/analytics tests/superset -v
+pip install -r requirements-dev.txt
+docker compose up -d
+python -m pytest tests/analytics tests/superset -v --durations=10
 ```
 
-Cubren metastore, Spark Thrift Server, extracción incremental, pipeline completo, indicadores y seguridad de Superset. Las marcas `destructivo` y `lento` permiten excluirlas (`-m "not destructivo"`). Detalle por archivo en [etl.md](etl.md), [hive-metastore.md](hive-metastore.md), [indicadores.md](indicadores.md), [instalacion-limpia.md](instalacion-limpia.md), [rendimiento.md](rendimiento.md), [spark-thrift-server.md](spark-thrift-server.md) y [seguridad-superset.md](seguridad-superset.md). Comandos sueltos, por archivo y de backend (unitarias, integración o ambas): [totalTests.md](totalTests.md).
+Las pruebas de analítica comparten un único reinicio de servicios, fijado por `tests/analytics/conftest.py`; no deben correr en paralelo con otras tareas sobre la pila. Las marcas `destructivo` y `lento` permiten excluir las pruebas que reinician contenedores o tardan minutos (`-m "not destructivo"`, `-m "not lento"`).
+
+| Archivo | Pruebas | Duración aproximada | Qué cubre |
+|---|---:|---:|---|
+| `tests/analytics/test_ca1_instalacion.py` | 5 | 53 s | Salud, DAG cargado, tablas consultables y persistencia tras reiniciar Metastore y Thrift |
+| `tests/analytics/test_metastore.py` | 9 | 76 s | Esquema Hive en PostgreSQL, volumen compartido y persistencia del catálogo |
+| `tests/analytics/test_thrift_server.py` | 8 | 56 s | Sesión Beeline, tablas y hechos consultables, persistencia tras reiniciar |
+| `tests/analytics/test_extract.py` | 8 | 71 s | Extracción inicial, incremental, fallo simulado y reintento |
+| `tests/analytics/test_indicadores.py` | 1 | 44 s | Conjunto de control de 15 citas y conciliación con Superset |
+| `tests/analytics/test_pipeline.py` | 1 | 152 s | Pipeline completo API → OLTP → warehouse, cuarentena y recuperación |
+| `tests/superset/test_superset_seguridad.py` | 29 | 20 s | OIDC, roles, RLS, SQL Lab, caché y privacidad |
+
+El total de la suite de analítica y Superset es **61 pruebas** (32 + 29) y ronda los **8–9 minutos** en el equipo de desarrollo. Detalle por archivo en [etl.md](etl.md), [hive-metastore.md](hive-metastore.md), [indicadores.md](indicadores.md), [instalacion-limpia.md](instalacion-limpia.md), [rendimiento.md](rendimiento.md), [spark-thrift-server.md](spark-thrift-server.md) y [seguridad-superset.md](seguridad-superset.md). Comandos sueltos, por archivo y de backend (unitarias, integración o ambas): [totalTests.md](totalTests.md).
 
 ### 15.2 Estrategia
 
@@ -67,6 +81,8 @@ Cubren metastore, Spark Thrift Server, extracción incremental, pipeline complet
 | **Integración: auditoría y motor (I6)** | `test_auditoria.py` · `test_motor.py` | Bitácora append-only, roles de mínimo privilegio, claves foráneas compuestas y triggers directamente contra PostgreSQL |
 
 ### 15.3 Resultados de la ejecución
+
+> La salida de esta sección se capturó **antes de la reorganización** del repositorio. Las rutas `tests/unit/...` de las líneas de pytest hoy corresponden a `tests/backend/unit/...` y `tests/backend/integration/...`; los resultados y los códigos HTTP no cambiaron. La ejecución vigente se hace con el comando de §15.1.
 
 | Suite | Total | Aprobadas | Fallidas | Duración |
 |---|---:|---:|---:|---|
@@ -199,18 +215,7 @@ La prueba `test_cache_disponibilidad::test_medicion_latencia_antes_y_despues_de_
 Metodología: se elige un día hábil a 60 días, que ninguna prueba consulta, para forzar un *miss* real (consulta a PostgreSQL, cálculo de espacios y escritura en Redis). Luego se hacen 30 consultas idénticas servidas desde Redis y se verifica que todas devuelven los mismos espacios que el *miss*. La latencia se mide por HTTP desde el cliente de pruebas, por lo que incluye la validación del token y la resolución de la identidad, además del acceso al dato. Se reporta el promedio y la mediana de los *hits* frente a un único *miss*. La medición se hizo en una máquina de desarrollo con Docker en Windows y con los datos semilla, que son pocos; los valores absolutos varían entre corridas y la diferencia debería crecer con más datos, porque el *miss* cuesta más cuanto más citas haya que leer y el *hit* no.
 ### 15.6 Índices y planes de ejecución
 
-Cada índice se justifica con el plan de la consulta que pretende servir, empezando por RF7. Los planes se obtuvieron con `EXPLAIN (ANALYZE, BUFFERS)` sobre un volumen de prueba cargado **dentro de una transacción que termina en `ROLLBACK`**, de modo que la base queda intacta. El script completo está en [`database/migrations/explain_indices.sql`](../../database/migrations/explain_indices.sql).
-
-```bash
-# Bash
-docker compose exec -T db psql -U MediCitas -d MediCitas < "database/migrations/explain_indices.sql"
-```
-
-```powershell
-# PowerShell
-Get-Content "database/migrations/explain_indices.sql" -Raw | docker compose exec -T db psql -U MediCitas -d MediCitas
-```
-
+Cada índice se justifica con el plan de la consulta que pretende servir, empezando por RF7. Los planes se obtuvieron con `EXPLAIN (ANALYZE, BUFFERS)` sobre un volumen de prueba cargado **dentro de una transacción que termina en `ROLLBACK`**, de modo que la base queda intacta. El script que generó esos planes no se conservó en el repositorio; el volumen y los planes medidos se documentan a continuación.
 **Volumen de prueba** (todo en la Clínica 1, seguido de `ANALYZE`):
 
 | Tabla | Filas añadidas | Características |
@@ -277,3 +282,16 @@ La cobertura de líneas solo se mide con `pytest-cov` sobre el código que corre
 | Token expirado → `401` | Sin prueba automatizada |
 | Usuario válido en Keycloak pero sin registro en `usuario` → `403 USUARIO_NO_REGISTRADO` | Sin prueba automatizada |
 | Triggers de la bitácora (`trg_bitacora_no_update_delete`, `trg_bitacora_no_truncate`) | La prueba del motor choca antes con la barrera de privilegios; el trigger no se ejercita por separado |
+
+### 15.8 Etapa 2
+
+La Etapa 2 añade pruebas de analítica y Superset que no viven en `app_test`. La tabla siguiente resume qué se ejecuta y deja el resultado de la última corrida como `[COMPLETAR]` para no declarar una salida que no esté adjunta.
+
+| Suite / prueba | Pruebas | Comando | Resultado obtenido |
+|---|---:|---|---|
+| Analítica completa | 32 | `python -m pytest tests/analytics -v` | `[COMPLETAR: salida de la corrida]` |
+| Superset (seguridad, RLS y privacidad) | 29 | `python -m pytest tests/superset -v` | `[COMPLETAR: salida de la corrida]` |
+| Regresión del backend | 96 | `docker compose -f docker-compose.yml -f docker-compose.test.yml exec app_test python -m pytest -v` | `[COMPLETAR: salida de la corrida]` |
+| Medición E2-12 | 5 repeticiones × 2 variantes | `python scripts/medir_rendimiento.py` | `[COMPLETAR: salida de la corrida]` |
+
+Los criterios `CA1`–`CA8` y los requisitos `E2-1`–`E2-12` se mapean a estas pruebas en [`docs/traceability.md`](../traceability.md). El detalle del benchmark, sus condiciones y sus límites está en [rendimiento.md](rendimiento.md).

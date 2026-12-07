@@ -145,3 +145,59 @@ El esquema está en **tercera forma normal**. Las desnormalizaciones deliberadas
 
 - **Clínica Demo Norte:** administrador, recepcionista, tres profesionales (General, Pediatría, Cardiología), cuatro servicios (uno inactivo), horarios de 08:00 a 17:00 todos los días, cuatro pacientes, un bloqueo de agenda y citas en cada estado (reservada, atendida, ausente, cancelada y un par reprogramado), una nota clínica y registros de bitácora.
 - **Clínica Demo Sur:** administrador, recepcionista, un profesional, un servicio, un paciente y una cita, pensada para comprobar el aislamiento entre clínicas.
+
+### Cambios del OLTP en la Etapa 2
+
+La Etapa 2 no rediseña el modelo transaccional: añade lo mínimo para que el ETL pueda extraer cambios de forma incremental y para reforzar el aislamiento en el motor. Todo vive en `V3__rls.sql` y `V4__etl.sql`.
+
+| Cambio | Objeto | Propósito |
+|---|---|---|
+| Columna `version` | `cita` | Número de versión de la fila; el trigger lo incrementa en cada `UPDATE` |
+| Columna `cambio_seq` | `cita` | Secuencia monótona de cambios; el ETL filtra `cambio_seq > checkpoint` |
+| Secuencia `cita_cambio_seq` | Esquema | Fuente de `cambio_seq` |
+| Índice `ix_cita_cambio_seq` | `cita(cambio_seq)` | Acelera la ventana incremental del ETL |
+| Trigger `trg_cita_version` | `cita` | Asigna `version` y `cambio_seq` en `INSERT`/`UPDATE` |
+| Función `fn_etl_bloquear_origen()` | Esquema | `LOCK TABLE ... IN SHARE MODE` para una foto consistente durante la extracción |
+| Rol `medicitas_etl` | Base de datos | Cuenta de servicio del ETL con `SELECT` por columna y `BYPASSRLS` |
+| RLS en 10 tablas | `usuario` … `bitacora_auditoria` | Política `aislamiento_clinica_*` sobre `app.clinica_id` |
+
+El DDL relevante, resumido:
+
+```sql
+CREATE SEQUENCE cita_cambio_seq;
+
+ALTER TABLE cita ADD COLUMN version integer NOT NULL DEFAULT 1;
+ALTER TABLE cita ADD COLUMN cambio_seq bigint NOT NULL DEFAULT nextval('cita_cambio_seq');
+ALTER TABLE cita ALTER COLUMN cambio_seq DROP DEFAULT;
+
+CREATE INDEX ix_cita_cambio_seq ON cita (cambio_seq);
+
+CREATE FUNCTION fn_cita_version() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+    IF TG_OP = 'INSERT' THEN
+        NEW.version := 1;
+    ELSE
+        NEW.version := OLD.version + 1;
+    END IF;
+    NEW.cambio_seq := nextval('cita_cambio_seq');
+    RETURN NEW;
+END $$;
+
+CREATE TRIGGER trg_cita_version
+    BEFORE INSERT OR UPDATE ON cita
+    FOR EACH ROW EXECUTE FUNCTION fn_cita_version();
+
+CREATE FUNCTION fn_etl_bloquear_origen() RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+    LOCK TABLE cita, clinica, profesional, servicio IN SHARE MODE;
+END $$;
+
+GRANT SELECT (cita_id, clinica_id, profesional_id, servicio_id, estado_id, cita_origen_id,
+              inicio, fin, creada_en, actualizada_en, version, cambio_seq) ON cita TO medicitas_etl;
+```
+
+`version` y `cambio_seq` no los escribe la aplicación: el trigger los sobrescribe en cada escritura. `clinica_id` sigue siendo inmutable y el trigger de versión no lo toca. La RLS de `V3__rls.sql` es defensa en profundidad: la aplicación ya filtra por `clinica_id`, pero el motor también lo exige mediante `app.clinica_id`. `medicitas_etl` tiene `BYPASSRLS` porque necesita leer todas las clínicas para el warehouse; sus permisos por columna le impiden ver pacientes, notas, contacto o motivos de cancelación.
+
+El detalle de la extracción incremental está en [`docs/analytics/etl-extract.md`](../analytics/etl-extract.md).

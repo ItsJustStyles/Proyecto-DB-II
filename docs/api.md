@@ -2,10 +2,11 @@
 
 ## 11. Contrato de la API
 
-- **URL base:** `http://localhost:8000`
+- **URL base:** `http://localhost` (el gateway nginx publica el puerto `80`; `GATEWAY_PORT` puede cambiarlo)
 - **Prefijo:** `/api/v1` (excepto `/health`)
 - **Formato:** JSON. Las fechas con hora se envían en ISO 8601 **con zona horaria** (por ejemplo `2026-12-01T08:00:00-06:00`); una fecha-hora sin zona es rechazada con `422`.
 - **Autenticación:** `Authorization: Bearer <access_token>` en todas las rutas salvo `/health`.
+- **Login y refresh:** `POST /api/v1/auth/login` recibe usuario y contraseña y devuelve `access_token` + `refresh_token`; `POST /api/v1/auth/refresh` renueva el par. El detalle está en [authentication.md](authentication.md).
 - **Documentación interactiva:** `/docs` (Swagger UI) y `/redoc`.
 - **Paginación:** donde aplica, `limit` y `offset`.
 
@@ -221,4 +222,4 @@ La matriz del enunciado es el **mínimo exigido**; esta implementación la respe
 | Historial del paciente (RF16) | ❌ | ✅ | ✅ (lectura) | ✅ |
 | Bitácora de auditoría (RF19) | ❌ | ✅ | ❌ | ❌ |
 
-Las operaciones de lectura de apoyo (catálogos, agenda del día, detalle de cita) se conceden a los roles clínicos y no amplían la matriz sobre datos protegidos. La restricción "solo los propios" se aplica en la capa de acceso (`exigir_profesional_propio`): ver [§16](../README.md#16-limitaciones-conocidas).
+Las operaciones de lectura de apoyo (catálogos, agenda del día, detalle de cita) se conceden a los roles clínicos y no amplían la matriz sobre datos protegidos. La restricción "solo los propios" se aplica en la capa de acceso (`exigir_profesional_propio`): ver [§11](../README.md#11-limitaciones-conocidas).
