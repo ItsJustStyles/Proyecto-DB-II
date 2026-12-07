@@ -162,26 +162,25 @@ services:
       AIRFLOW__CORE__EXECUTOR: SequentialExecutor
       AIRFLOW__CORE__LOAD_EXAMPLES: "False"
       AIRFLOW__WEBSERVER__SECRET_KEY: ${AIRFLOW_SECRET_KEY}
-      _AIRFLOW_WWW_USER_CREATE: "True"
-      _AIRFLOW_WWW_USER_USERNAME: ${AIRFLOW_ADMIN_USER}
-      _AIRFLOW_WWW_USER_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD}
+      AIRFLOW_ADMIN_USER: ${AIRFLOW_ADMIN_USER:-admin}
+      AIRFLOW_ADMIN_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD:-admin}
     command: >
-      bash -c "
+      bash -c '
       if [ ! -f /usr/local/bin/docker ]; then
         curl -fsSL https://download.docker.com/linux/static/stable/x86_64/docker-27.3.1.tgz | tar -xz --strip-components=1 -C /usr/local/bin docker/docker;
       fi &&
       airflow db migrate &&
-      (airflow users create --username ${AIRFLOW_ADMIN_USER} --password ${AIRFLOW_ADMIN_PASSWORD} --firstname Admin --lastname MediCitas --role Admin --email admin@medicitas.local ||
-      airflow users reset-password --username ${AIRFLOW_ADMIN_USER} --password ${AIRFLOW_ADMIN_PASSWORD}) &&
+      (airflow users create --username "$${AIRFLOW_ADMIN_USER}" --password "$${AIRFLOW_ADMIN_PASSWORD}" --firstname Admin --lastname MediCitas --role Admin --email admin@medicitas.local ||
+      airflow users reset-password --username "$${AIRFLOW_ADMIN_USER}" --password "$${AIRFLOW_ADMIN_PASSWORD}") &&
       (
-        until airflow dags list 2>/dev/null | grep -q 'medicitas_etl_diario'; do
+        until airflow dags list 2>/dev/null | grep -q "medicitas_etl_diario"; do
           sleep 3
         done
         airflow dags unpause medicitas_etl_diario
         airflow dags trigger medicitas_etl_diario
       ) &
       exec airflow standalone
-      "
+      '
     ports:
       - "${AIRFLOW_PORT:-8082}:8080"
     volumes:
