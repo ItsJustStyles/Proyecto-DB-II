@@ -173,7 +173,14 @@ services:
       airflow db migrate &&
       (airflow users create --username ${AIRFLOW_ADMIN_USER} --password ${AIRFLOW_ADMIN_PASSWORD} --firstname Admin --lastname MediCitas --role Admin --email admin@medicitas.local ||
       airflow users reset-password --username ${AIRFLOW_ADMIN_USER} --password ${AIRFLOW_ADMIN_PASSWORD}) &&
-      airflow standalone
+      (
+        until airflow dags list 2>/dev/null | grep -q 'medicitas_etl_diario'; do
+          sleep 3
+        done
+        airflow dags unpause medicitas_etl_diario
+        airflow dags trigger medicitas_etl_diario
+      ) &
+      exec airflow standalone
       "
     ports:
       - "${AIRFLOW_PORT:-8082}:8080"
@@ -182,7 +189,10 @@ services:
       - etl_datos:/datos
       - /var/run/docker.sock:/var/run/docker.sock
     depends_on:
-      - etl-worker
+      etl-worker:
+        condition: service_started
+      warehouse_init:
+        condition: service_completed_successfully
 
   # Catalogo del warehouse (Hive Metastore).
   metastore_db:
