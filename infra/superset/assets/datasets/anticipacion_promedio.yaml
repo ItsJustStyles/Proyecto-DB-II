@@ -1,0 +1,84 @@
+table_name: anticipacion_promedio
+main_dttm_col: null
+catalog: null
+schema: null
+sql: ""
+columns:
+- column_name: clinica_id
+  verbose_name: Clinica ID
+  type: BIGINT
+  is_dttm: false
+  is_active: true
+  groupby: true
+  filterable: true
+  expression: ""
+  description: Identificador de la clinica
+- column_name: clinica
+  verbose_name: Clinica
+  type: VARCHAR
+  is_dttm: false
+  is_active: true
+  groupby: true
+  filterable: true
+  expression: ""
+- column_name: anio_mes
+  verbose_name: Periodo
+  type: VARCHAR
+  is_dttm: false
+  is_active: true
+  groupby: true
+  filterable: true
+  expression: ""
+- column_name: profesional
+  verbose_name: Profesional
+  type: VARCHAR
+  is_dttm: false
+  is_active: true
+  groupby: true
+  filterable: true
+  expression: ""
+- column_name: servicio
+  verbose_name: Servicio
+  type: VARCHAR
+  is_dttm: false
+  is_active: true
+  groupby: true
+  filterable: true
+  expression: ""
+- column_name: horas_total
+  verbose_name: Horas totales
+  type: DOUBLE
+  is_dttm: false
+  is_active: true
+  groupby: false
+  filterable: true
+  expression: ""
+- column_name: citas_consideradas
+  verbose_name: Citas consideradas
+  type: BIGINT
+  is_dttm: false
+  is_active: true
+  groupby: false
+  filterable: true
+  expression: ""
+- column_name: anticipacion_prom_horas
+  verbose_name: Anticipacion promedio
+  type: DOUBLE
+  is_dttm: false
+  is_active: true
+  groupby: false
+  filterable: true
+  expression: ""
+metrics:
+- metric_name: anticipacion_promedio_agregada
+  verbose_name: Anticipacion promedio agregada
+  metric_type: derived
+  expression: SUM(horas_total) / NULLIF(SUM(citas_consideradas), 0)
+  d3format: ".2f"
+  description: Horas y citas agregadas antes de dividir
+uuid: 39a264d9-6f56-54ca-8088-be7e0c12faf8
+database_uuid: 6f9fe7b1-719c-5c52-815e-c4654f1452a0
+version: 1.0.0
+normalize_columns: false
+always_filter_main_dttm: false
+filter_select_enabled: true

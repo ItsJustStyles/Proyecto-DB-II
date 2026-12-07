@@ -1,0 +1,84 @@
+table_name: tasa_ausentismo
+main_dttm_col: null
+catalog: null
+schema: null
+sql: ""
+columns:
+- column_name: clinica_id
+  verbose_name: Clinica ID
+  type: BIGINT
+  is_dttm: false
+  is_active: true
+  groupby: true
+  filterable: true
+  expression: ""
+  description: Identificador de la clinica
+- column_name: clinica
+  verbose_name: Clinica
+  type: VARCHAR
+  is_dttm: false
+  is_active: true
+  groupby: true
+  filterable: true
+  expression: ""
+- column_name: anio_mes
+  verbose_name: Periodo
+  type: VARCHAR
+  is_dttm: false
+  is_active: true
+  groupby: true
+  filterable: true
+  expression: ""
+- column_name: profesional
+  verbose_name: Profesional
+  type: VARCHAR
+  is_dttm: false
+  is_active: true
+  groupby: true
+  filterable: true
+  expression: ""
+- column_name: servicio
+  verbose_name: Servicio
+  type: VARCHAR
+  is_dttm: false
+  is_active: true
+  groupby: true
+  filterable: true
+  expression: ""
+- column_name: ausentes
+  verbose_name: Ausentes
+  type: BIGINT
+  is_dttm: false
+  is_active: true
+  groupby: false
+  filterable: true
+  expression: ""
+- column_name: atendidas_y_ausentes
+  verbose_name: Atendidas y ausentes
+  type: BIGINT
+  is_dttm: false
+  is_active: true
+  groupby: false
+  filterable: true
+  expression: ""
+- column_name: tasa_ausentismo
+  verbose_name: Tasa de ausentismo
+  type: DOUBLE
+  is_dttm: false
+  is_active: true
+  groupby: false
+  filterable: true
+  expression: ""
+metrics:
+- metric_name: tasa_ausentismo_agregada
+  verbose_name: Tasa de ausentismo agregada
+  metric_type: derived
+  expression: SUM(ausentes) / NULLIF(SUM(atendidas_y_ausentes), 0)
+  d3format: ".1%"
+  description: Numerador y denominador agregados antes de dividir
+uuid: f28054ed-d150-5300-8df7-d4e92c90db3a
+database_uuid: 6f9fe7b1-719c-5c52-815e-c4654f1452a0
+version: 1.0.0
+normalize_columns: false
+always_filter_main_dttm: false
+filter_select_enabled: true

@@ -1,0 +1,11 @@
+database_name: Spark Thrift MediCitas
+sqlalchemy_uri: __SPARK_THRIFT_URI__
+expose_in_sqllab: false
+allow_run_async: false
+allow_ctas: false
+allow_cvas: false
+allow_dml: false
+extra:
+  allows_virtual_table_explore: true
+uuid: 6f9fe7b1-719c-5c52-815e-c4654f1452a0
+version: 1.0.0

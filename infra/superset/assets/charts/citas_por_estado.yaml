@@ -1,0 +1,35 @@
+slice_name: Citas por estado
+description: Distribucion de citas por estado
+viz_type: pie
+params:
+  datasource: 0__table
+  viz_type: pie
+  groupby:
+  - estado
+  metric: total_citas
+  queryFields:
+    metric: metrics
+  adhoc_filters: []
+  annotation_layers: []
+  color_scheme: supersetColors
+  date_format: smart_date
+  extra_form_data: {}
+  innerRadius: 35
+  label_type: key
+  labels_outside: true
+  legendOrientation: top
+  legendType: scroll
+  number_format: ",d"
+  outerRadius: 70
+  row_limit: 10000
+  show_labels: true
+  show_labels_threshold: 0
+  show_legend: true
+  sort_by_metric: true
+  time_range: No filter
+  url_params: {}
+query_context: null
+cache_timeout: null
+uuid: 490d06d7-05f1-5f2e-9286-6ea039c8d69d
+dataset_uuid: 53d83d5f-916b-5dd7-a038-2184d04a289e
+version: 1.0.0

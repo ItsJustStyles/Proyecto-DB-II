@@ -1,0 +1,30 @@
+slice_name: Ultima actualizacion
+description: Fecha y lote de la ultima carga disponible
+viz_type: table
+params:
+  datasource: 0__table
+  viz_type: table
+  query_mode: raw
+  all_columns:
+  - clinica_id
+  - actualizado_en_utc
+  - ultimo_lote
+  groupby: []
+  metrics: []
+  adhoc_filters: []
+  annotation_layers: []
+  extra_form_data: {}
+  order_by_cols: []
+  order_desc: true
+  percent_metrics: []
+  row_limit: 100
+  server_page_length: 10
+  show_cell_bars: true
+  table_timestamp_format: smart_date
+  time_range: No filter
+  url_params: {}
+query_context: null
+cache_timeout: null
+uuid: 5f59e5d7-9bcf-5b63-90d1-0c4e76506c30
+dataset_uuid: 12bfe073-0c18-591f-ab59-72b069542a30
+version: 1.0.0

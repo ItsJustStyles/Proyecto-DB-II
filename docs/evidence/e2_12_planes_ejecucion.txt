@@ -1,0 +1,56 @@
+﻿=== PLAN DE EJECUCION VARIANTE A (BASELINE) ===
+== Physical Plan ==
+AdaptiveSparkPlan isFinalPlan=false
++- Sort [especialidad#944 ASC NULLS FIRST, estado_codigo#914 ASC NULLS FIRST], true, 0
+   +- Exchange rangepartitioning(especialidad#944 ASC NULLS FIRST, estado_codigo#914 ASC NULLS FIRST, 8), ENSURE_REQUIREMENTS, [plan_id=4079]
+      +- HashAggregate(keys=[especialidad#944, estado_codigo#914], functions=[count(1), sum(es_atendida#926), sum(es_ausente#927), sum(es_cancelada#928), avg(CASE WHEN (es_reprogramada#929 = 0) THEN anticipacion_horas#925 END)])
+         +- Exchange hashpartitioning(especialidad#944, estado_codigo#914, 8), ENSURE_REQUIREMENTS, [plan_id=4076]
+            +- HashAggregate(keys=[especialidad#944, estado_codigo#914], functions=[partial_count(1), partial_sum(es_atendida#926), partial_sum(es_ausente#927), partial_sum(es_cancelada#928), partial_avg(CASE WHEN (es_reprogramada#929 = 0) THEN anticipacion_horas#925 END)])
+               +- Project [estado_codigo#914, anticipacion_horas#925, es_atendida#926, es_ausente#927, es_cancelada#928, es_reprogramada#929, especialidad#944]
+                  +- SortMergeJoin [profesional_sk#911L], [profesional_sk#946L], Inner
+                     :- Sort [profesional_sk#911L ASC NULLS FIRST], false, 0
+                     :  +- Exchange hashpartitioning(profesional_sk#911L, 8), ENSURE_REQUIREMENTS, [plan_id=4068]
+                     :     +- Project [profesional_sk#911L, estado_codigo#914, anticipacion_horas#925, es_atendida#926, es_ausente#927, es_cancelada#928, es_reprogramada#929]
+                     :        +- SortMergeJoin [clinica_sk#910L], [clinica_sk#939L], Inner
+                     :           :- Sort [clinica_sk#910L ASC NULLS FIRST], false, 0
+                     :           :  +- Exchange hashpartitioning(clinica_sk#910L, 8), ENSURE_REQUIREMENTS, [plan_id=4060]
+                     :           :     +- Project [clinica_sk#910L, profesional_sk#911L, estado_codigo#914, anticipacion_horas#925, es_atendida#926, es_ausente#927, es_cancelada#928, es_reprogramada#929]
+                     :           :        +- Filter (isnotnull(clinica_sk#910L) AND isnotnull(profesional_sk#911L))
+                     :           :           +- FileScan parquet spark_catalog.medicitas_perf.fact_cita[clinica_sk#910L,profesional_sk#911L,estado_codigo#914,anticipacion_horas#925,es_atendida#926,es_ausente#927,es_cancelada#928,es_reprogramada#929,anio_mes#934] Batched: true, DataFilters: [isnotnull(clinica_sk#910L), isnotnull(profesional_sk#911L)], Format: Parquet, Location: InMemoryFileIndex(3 paths)[file:/datos/warehouse_perf/fact_cita/anio_mes=2026-01, file:/datos/war..., PartitionFilters: [concat(substring(anio_mes#934, 1, 7), ) IN (2026-01,2026-02,2026-03)], PushedFilters: [IsNotNull(clinica_sk), IsNotNull(profesional_sk)], ReadSchema: struct<clinica_sk:bigint,profesional_sk:bigint,estado_codigo:string,anticipacion_horas:double,es_...
+                     :           +- Sort [clinica_sk#939L ASC NULLS FIRST], false, 0
+                     :              +- Exchange hashpartitioning(clinica_sk#939L, 8), ENSURE_REQUIREMENTS, [plan_id=4061]
+                     :                 +- Project [clinica_sk#939L]
+                     :                    +- Filter ((isnotnull(clinica_id#935L) AND (clinica_id#935L = 1)) AND isnotnull(clinica_sk#939L))
+                     :                       +- FileScan parquet spark_catalog.medicitas_perf.dim_clinica[clinica_id#935L,clinica_sk#939L] Batched: true, DataFilters: [isnotnull(clinica_id#935L), (clinica_id#935L = 1), isnotnull(clinica_sk#939L)], Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:/datos/warehouse_perf/dim_clinica], PartitionFilters: [], PushedFilters: [IsNotNull(clinica_id), EqualTo(clinica_id,1), IsNotNull(clinica_sk)], ReadSchema: struct<clinica_id:bigint,clinica_sk:bigint>
+                     +- Sort [profesional_sk#946L ASC NULLS FIRST], false, 0
+                        +- Exchange hashpartitioning(profesional_sk#946L, 8), ENSURE_REQUIREMENTS, [plan_id=4069]
+                           +- Filter isnotnull(profesional_sk#946L)
+                              +- FileScan parquet spark_catalog.medicitas_perf.dim_profesional[especialidad#944,profesional_sk#946L] Batched: true, DataFilters: [isnotnull(profesional_sk#946L)], Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:/datos/warehouse_perf/dim_profesional], PartitionFilters: [], PushedFilters: [IsNotNull(profesional_sk)], ReadSchema: struct<especialidad:string,profesional_sk:bigint>
+
+
+
+=== PLAN DE EJECUCION VARIANTE B (OPTIMIZADA) ===
+== Physical Plan ==
+AdaptiveSparkPlan isFinalPlan=false
++- Sort [especialidad#1035 ASC NULLS FIRST, estado_codigo#1005 ASC NULLS FIRST], true, 0
+   +- Exchange rangepartitioning(especialidad#1035 ASC NULLS FIRST, estado_codigo#1005 ASC NULLS FIRST, 8), ENSURE_REQUIREMENTS, [plan_id=4585]
+      +- HashAggregate(keys=[especialidad#1035, estado_codigo#1005], functions=[count(1), sum(es_atendida#1017), sum(es_ausente#1018), sum(es_cancelada#1019), avg(CASE WHEN (es_reprogramada#1020 = 0) THEN anticipacion_horas#1016 END)])
+         +- Exchange hashpartitioning(especialidad#1035, estado_codigo#1005, 8), ENSURE_REQUIREMENTS, [plan_id=4582]
+            +- HashAggregate(keys=[especialidad#1035, estado_codigo#1005], functions=[partial_count(1), partial_sum(es_atendida#1017), partial_sum(es_ausente#1018), partial_sum(es_cancelada#1019), partial_avg(CASE WHEN (es_reprogramada#1020 = 0) THEN anticipacion_horas#1016 END)])
+               +- Project [estado_codigo#1005, es_atendida#1017, es_ausente#1018, es_cancelada#1019, es_reprogramada#1020, anticipacion_horas#1016, especialidad#1035]
+                  +- BroadcastHashJoin [profesional_sk#1002L], [profesional_sk#1037L], Inner, BuildRight, false, false
+                     :- Project [profesional_sk#1002L, estado_codigo#1005, es_atendida#1017, es_ausente#1018, es_cancelada#1019, es_reprogramada#1020, anticipacion_horas#1016]
+                     :  +- BroadcastHashJoin [clinica_sk#1001L], [clinica_sk#1030L], Inner, BuildRight, false, false
+                     :     :- Project [clinica_sk#1001L, profesional_sk#1002L, estado_codigo#1005, es_atendida#1017, es_ausente#1018, es_cancelada#1019, es_reprogramada#1020, anticipacion_horas#1016]
+                     :     :  +- Filter (isnotnull(clinica_sk#1001L) AND isnotnull(profesional_sk#1002L))
+                     :     :     +- FileScan parquet spark_catalog.medicitas_perf.fact_cita[clinica_sk#1001L,profesional_sk#1002L,estado_codigo#1005,anticipacion_horas#1016,es_atendida#1017,es_ausente#1018,es_cancelada#1019,es_reprogramada#1020,anio_mes#1025] Batched: true, DataFilters: [isnotnull(clinica_sk#1001L), isnotnull(profesional_sk#1002L)], Format: Parquet, Location: InMemoryFileIndex(3 paths)[file:/datos/warehouse_perf/fact_cita/anio_mes=2026-01, file:/datos/war..., PartitionFilters: [anio_mes#1025 IN (2026-01,2026-02,2026-03)], PushedFilters: [IsNotNull(clinica_sk), IsNotNull(profesional_sk)], ReadSchema: struct<clinica_sk:bigint,profesional_sk:bigint,estado_codigo:string,anticipacion_horas:double,es_...
+                     :     +- BroadcastExchange HashedRelationBroadcastMode(List(input[0, bigint, true]),false), [plan_id=4573]
+                     :        +- Project [clinica_sk#1030L]
+                     :           +- Filter ((isnotnull(clinica_id#1026L) AND (clinica_id#1026L = 1)) AND isnotnull(clinica_sk#1030L))
+                     :              +- FileScan parquet spark_catalog.medicitas_perf.dim_clinica[clinica_id#1026L,clinica_sk#1030L] Batched: true, DataFilters: [isnotnull(clinica_id#1026L), (clinica_id#1026L = 1), isnotnull(clinica_sk#1030L)], Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:/datos/warehouse_perf/dim_clinica], PartitionFilters: [], PushedFilters: [IsNotNull(clinica_id), EqualTo(clinica_id,1), IsNotNull(clinica_sk)], ReadSchema: struct<clinica_id:bigint,clinica_sk:bigint>
+                     +- BroadcastExchange HashedRelationBroadcastMode(List(input[0, bigint, true]),false), [plan_id=4577]
+                        +- Project [profesional_sk#1037L, especialidad#1035]
+                           +- Filter ((isnotnull(clinica_id#1031L) AND (clinica_id#1031L = 1)) AND isnotnull(profesional_sk#1037L))
+                              +- FileScan parquet spark_catalog.medicitas_perf.dim_profesional[clinica_id#1031L,especialidad#1035,profesional_sk#1037L] Batched: true, DataFilters: [isnotnull(clinica_id#1031L), (clinica_id#1031L = 1), isnotnull(profesional_sk#1037L)], Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:/datos/warehouse_perf/dim_profesional], PartitionFilters: [], PushedFilters: [IsNotNull(clinica_id), EqualTo(clinica_id,1), IsNotNull(profesional_sk)], ReadSchema: struct<clinica_id:bigint,especialidad:string,profesional_sk:bigint>
+
+

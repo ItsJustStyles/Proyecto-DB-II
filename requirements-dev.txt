@@ -1,0 +1,3 @@
+# Dependencias del host para las pruebas de analitica y Superset.
+pytest>=8
+requests>=2.32

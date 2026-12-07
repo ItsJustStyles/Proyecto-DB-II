@@ -1,0 +1,23 @@
+slice_name: Tasa de cancelacion
+description: Canceladas sobre la base de citas sin reprogramadas
+viz_type: big_number_total
+params:
+  datasource: 0__table
+  viz_type: big_number_total
+  metric: tasa_cancelacion_agregada
+  queryFields:
+    metric: metrics
+  adhoc_filters: []
+  annotation_layers: []
+  extra_form_data: {}
+  header_font_size: 0.4
+  subheader: Canceladas / citas sin reprogramadas
+  subheader_font_size: 0.15
+  time_range: No filter
+  url_params: {}
+  y_axis_format: ".1%"
+query_context: null
+cache_timeout: null
+uuid: b3a70970-fa67-5280-8833-3027689d502c
+dataset_uuid: 6975a9a0-4db0-5059-8c27-42363cdc8656
+version: 1.0.0

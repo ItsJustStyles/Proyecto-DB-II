@@ -1,0 +1,240 @@
+dashboard_title: Indicadores operativos MediCitas
+description: Indicadores de citas, ausentismo, cancelacion y anticipacion
+slug: indicadores_medicitas
+uuid: d537c66a-f68f-54ca-bf1f-139853ff6598
+version: 1.0.0
+published: true
+css: null
+position:
+  ROOT_ID:
+    id: ROOT_ID
+    type: ROOT
+    children:
+    - GRID_ID
+  HEADER_ID:
+    id: HEADER_ID
+    type: HEADER
+    meta:
+      text: Indicadores operativos MediCitas
+  GRID_ID:
+    id: GRID_ID
+    type: GRID
+    parents:
+    - ROOT_ID
+    children:
+    - ROW-indicadores
+    - ROW-actualizacion
+    meta:
+      background: BACKGROUND_TRANSPARENT
+  ROW-indicadores:
+    id: ROW-indicadores
+    type: ROW
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    children:
+    - CHART-citas
+    - CHART-ausentismo
+    - CHART-cancelacion
+    - CHART-anticipacion
+    meta:
+      background: BACKGROUND_TRANSPARENT
+  ROW-actualizacion:
+    id: ROW-actualizacion
+    type: ROW
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    children:
+    - CHART-actualizacion
+    meta:
+      background: BACKGROUND_TRANSPARENT
+  CHART-citas:
+    id: CHART-citas
+    type: CHART
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-indicadores
+    meta:
+      chartId: 1
+      uuid: 490d06d7-05f1-5f2e-9286-6ea039c8d69d
+      width: 3
+      height: 38
+      sliceName: Citas por estado
+  CHART-ausentismo:
+    id: CHART-ausentismo
+    type: CHART
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-indicadores
+    meta:
+      chartId: 2
+      uuid: 017ac6dc-8943-5b32-870e-6d6ca2ae79ba
+      width: 3
+      height: 38
+      sliceName: Tasa de ausentismo
+  CHART-cancelacion:
+    id: CHART-cancelacion
+    type: CHART
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-indicadores
+    meta:
+      chartId: 3
+      uuid: b3a70970-fa67-5280-8833-3027689d502c
+      width: 3
+      height: 38
+      sliceName: Tasa de cancelacion
+  CHART-anticipacion:
+    id: CHART-anticipacion
+    type: CHART
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-indicadores
+    meta:
+      chartId: 4
+      uuid: 7daa8f6e-a100-5c72-aa37-e6de96123ed1
+      width: 3
+      height: 38
+      sliceName: Anticipacion promedio
+  CHART-actualizacion:
+    id: CHART-actualizacion
+    type: CHART
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-actualizacion
+    meta:
+      chartId: 5
+      uuid: 5f59e5d7-9bcf-5b63-90d1-0c4e76506c30
+      width: 12
+      height: 30
+      sliceName: Ultima actualizacion
+  DASHBOARD_VERSION_KEY: v2
+metadata:
+  chart_configuration: {}
+  color_scheme: supersetColors
+  color_scheme_domain: []
+  cross_filters_enabled: false
+  default_filters: '{}'
+  expanded_slices: {}
+  global_chart_configuration: {}
+  label_colors: {}
+  map_label_colors: {}
+  refresh_frequency: 0
+  shared_label_colors: []
+  timed_refresh_immune_slices: []
+  native_filter_configuration:
+  - id: NATIVE_FILTER-clinica
+    name: Clinica
+    description: Clinica
+    type: NATIVE_FILTER
+    filterType: filter_select
+    targets:
+    - column:
+        name: clinica
+      datasetUuid: 53d83d5f-916b-5dd7-a038-2184d04a289e
+    scope:
+      rootPath:
+      - ROOT_ID
+      excluded: []
+    chartsInScope: []
+    tabsInScope: []
+    cascadeParentIds: []
+    controlValues:
+      defaultToFirstItem: false
+      enableEmptyFilter: false
+      inverseSelection: false
+      multiSelect: true
+      searchAllOptions: false
+    defaultDataMask:
+      extraFormData: {}
+      filterState: {}
+      ownState: {}
+  - id: NATIVE_FILTER-periodo
+    name: Periodo
+    description: Periodo mensual
+    type: NATIVE_FILTER
+    filterType: filter_select
+    targets:
+    - column:
+        name: anio_mes
+      datasetUuid: 53d83d5f-916b-5dd7-a038-2184d04a289e
+    scope:
+      rootPath:
+      - ROOT_ID
+      excluded: []
+    chartsInScope: []
+    tabsInScope: []
+    cascadeParentIds: []
+    controlValues:
+      defaultToFirstItem: false
+      enableEmptyFilter: false
+      inverseSelection: false
+      multiSelect: true
+      searchAllOptions: false
+    defaultDataMask:
+      extraFormData: {}
+      filterState: {}
+      ownState: {}
+  - id: NATIVE_FILTER-profesional
+    name: Profesional
+    description: Profesional
+    type: NATIVE_FILTER
+    filterType: filter_select
+    targets:
+    - column:
+        name: profesional
+      datasetUuid: 53d83d5f-916b-5dd7-a038-2184d04a289e
+    scope:
+      rootPath:
+      - ROOT_ID
+      excluded: []
+    chartsInScope: []
+    tabsInScope: []
+    cascadeParentIds: []
+    controlValues:
+      defaultToFirstItem: false
+      enableEmptyFilter: false
+      inverseSelection: false
+      multiSelect: true
+      searchAllOptions: false
+    defaultDataMask:
+      extraFormData: {}
+      filterState: {}
+      ownState: {}
+  - id: NATIVE_FILTER-servicio
+    name: Servicio
+    description: Servicio
+    type: NATIVE_FILTER
+    filterType: filter_select
+    targets:
+    - column:
+        name: servicio
+      datasetUuid: 53d83d5f-916b-5dd7-a038-2184d04a289e
+    scope:
+      rootPath:
+      - ROOT_ID
+      excluded: []
+    chartsInScope: []
+    tabsInScope: []
+    cascadeParentIds: []
+    controlValues:
+      defaultToFirstItem: false
+      enableEmptyFilter: false
+      inverseSelection: false
+      multiSelect: true
+      searchAllOptions: false
+    defaultDataMask:
+      extraFormData: {}
+      filterState: {}
+      ownState: {}

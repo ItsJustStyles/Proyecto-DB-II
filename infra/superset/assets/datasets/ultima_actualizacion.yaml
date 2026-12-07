@@ -1,0 +1,43 @@
+table_name: ultima_actualizacion
+main_dttm_col: null
+catalog: null
+schema: null
+sql: ""
+columns:
+- column_name: clinica_id
+  verbose_name: Clinica ID
+  type: BIGINT
+  is_dttm: false
+  is_active: true
+  groupby: true
+  filterable: true
+  expression: ""
+  description: Identificador de la clinica
+- column_name: actualizado_en_utc
+  verbose_name: Actualizado en UTC
+  type: TIMESTAMP
+  is_dttm: true
+  is_active: true
+  groupby: true
+  filterable: true
+  expression: ""
+- column_name: ultimo_lote
+  verbose_name: Ultimo lote
+  type: VARCHAR
+  is_dttm: false
+  is_active: true
+  groupby: true
+  filterable: true
+  expression: ""
+metrics:
+- metric_name: ultima_actualizacion
+  verbose_name: Ultima actualizacion
+  metric_type: max
+  expression: MAX(actualizado_en_utc)
+  d3format: "%Y-%m-%d %H:%M:%S"
+uuid: 12bfe073-0c18-591f-ab59-72b069542a30
+database_uuid: 6f9fe7b1-719c-5c52-815e-c4654f1452a0
+version: 1.0.0
+normalize_columns: false
+always_filter_main_dttm: false
+filter_select_enabled: true

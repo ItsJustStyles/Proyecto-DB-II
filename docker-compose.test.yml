@@ -1,0 +1,61 @@
+# Pila de pruebas del backend. Se usa junto con el compose principal:
+#   docker compose -f docker-compose.yml -f docker-compose.test.yml up -d --build keycloak redis db_test app_test
+#   docker compose -f docker-compose.yml -f docker-compose.test.yml exec app_test python -m pytest -v
+services:
+  db_test:
+    image: postgres:16
+    container_name: medicitas_test
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}_test
+    ports:
+      - "5434:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}_test"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  flyway_test:
+    image: flyway/flyway:latest
+    depends_on:
+      db_test:
+        condition: service_healthy
+    command:
+      - -url=jdbc:postgresql://db_test:5432/${DB_NAME}_test
+      - -user=${DB_USER}
+      - -password=${DB_PASSWORD}
+      - -placeholders.medicitas_app_password=${MEDICITAS_APP_PASSWORD}
+      - -placeholders.etl_password=${ETL_DB_PASSWORD}
+      - -locations=filesystem:/flyway/sql/migrations,filesystem:/flyway/sql/seeds/test
+      - -baselineOnMigrate=true
+      - migrate
+    volumes:
+      - "./database:/flyway/sql:ro"
+
+  app_test:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: test
+    environment:
+      DATABASE_URL: postgresql://medicitas_app:${MEDICITAS_APP_PASSWORD}@db_test:5432/${DB_NAME}_test
+      REDIS_URL: redis://redis:6379/1
+      CACHE_TTL_SECONDS: ${CACHE_TTL_SECONDS}
+      TEST_KEYCLOAK_TOKEN_URL: http://keycloak:8080/realms/${KEYCLOAK_REALM}/protocol/openid-connect/token
+      OIDC_ISSUER: ${KEYCLOAK_PUBLIC_URL:-http://localhost}/realms/${KEYCLOAK_REALM}
+      OIDC_JWKS_URL: http://keycloak:8080/realms/${KEYCLOAK_REALM}/protocol/openid-connect/certs
+      OIDC_CLIENT_ID: ${KEYCLOAK_CLIENT_ID}
+      SLOT_STEP_MIN: ${SLOT_STEP_MIN}
+    ports:
+      - "8001:8000"
+    depends_on:
+      db_test:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      flyway_test:
+        condition: service_completed_successfully

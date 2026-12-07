@@ -1,8 +1,0 @@
-fastapi
-uvicorn[standard]
-psycopg[binary]
-psycopg-pool
-redis
-pyjwt[crypto]
-pytest
-httpx

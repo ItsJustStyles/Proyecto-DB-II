@@ -1,3 +1,17 @@
+x-superset-environment: &superset-environment
+  SUPERSET_CONFIG: superset_config
+  SUPERSET_APP_ROOT: /superset
+  SUPERSET_PUBLIC_URL: ${SUPERSET_PUBLIC_URL:-http://localhost/superset}
+  SUPERSET_SECRET_KEY: ${SUPERSET_SECRET_KEY}
+  SUPERSET_METADATA_DB_URL: postgresql+psycopg2://${SUPERSET_DB_USER}:${SUPERSET_DB_PASSWORD}@superset_db:5432/${SUPERSET_DB_NAME}
+  SUPERSET_OIDC_CLIENT_ID: ${SUPERSET_OIDC_CLIENT_ID:-medicitas-superset}
+  SUPERSET_OIDC_CLIENT_SECRET: ${SUPERSET_OIDC_CLIENT_SECRET}
+  KEYCLOAK_PUBLIC_URL: ${KEYCLOAK_PUBLIC_URL:-http://localhost}
+  KEYCLOAK_INTERNAL_URL: http://keycloak:8080
+  KEYCLOAK_REALM: ${KEYCLOAK_REALM}
+  SPARK_THRIFT_URI: hive://spark@spark-thrift-server:10000/${DW_DATABASE:-medicitas_dw}
+  SUPERSET_LOAD_EXAMPLES: "no"
+
 services:
   db:
     image: postgres:16
@@ -7,7 +21,7 @@ services:
       POSTGRES_PASSWORD: ${DB_PASSWORD}
       POSTGRES_DB: ${DB_NAME}
     ports:
-      - "5433:5432"
+      - "5433:${DB_PORT}"
     volumes:
       - MediCitasData:/var/lib/postgresql/data
     healthcheck:
@@ -33,13 +47,16 @@ services:
       db:
         condition: service_healthy
     command:
-      - -url=jdbc:postgresql://db:5432/${DB_NAME}
+      - -url=jdbc:postgresql://db:${DB_PORT}/${DB_NAME}
       - -user=${DB_USER}
       - -password=${DB_PASSWORD}
+      - -placeholders.medicitas_app_password=${MEDICITAS_APP_PASSWORD}
+      - -placeholders.etl_password=${ETL_DB_PASSWORD}
+      - -locations=filesystem:/flyway/sql/migrations,filesystem:/flyway/sql/seeds/dev
       - -baselineOnMigrate=true
       - migrate
     volumes:
-      - "./Base de datos/Scripts:/flyway/sql"
+      - "./database:/flyway/sql:ro"
 
   keycloak:
     image: quay.io/keycloak/keycloak:26.0
@@ -47,89 +64,271 @@ services:
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
-      KC_HOSTNAME: ${KEYCLOAK_PUBLIC_URL}
+      KC_HOSTNAME: ${KEYCLOAK_PUBLIC_URL:-http://localhost}
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_PROXY_HEADERS: xforwarded
       KC_HTTP_ENABLED: "true"
+      SUPERSET_OIDC_CLIENT_SECRET: ${SUPERSET_OIDC_CLIENT_SECRET}
+      SUPERSET_PUBLIC_URL: ${SUPERSET_PUBLIC_URL:-http://localhost/superset}
     volumes:
-      - ./keycloak:/opt/keycloak/data/import:ro
-    ports:
-      - "${KEYCLOAK_PORT:-8080}:8080"
+      - ./infra/keycloak:/opt/keycloak/data/import:ro
 
   app:
-      build: ./Backend
-      environment:
-        DATABASE_URL: postgresql://${DB_USER}:${DB_PASSWORD}@db:5432/${DB_NAME}
-        REDIS_URL: redis://redis:6379/0
-        CACHE_TTL_SECONDS: ${CACHE_TTL_SECONDS}
-        OIDC_ISSUER: ${KEYCLOAK_PUBLIC_URL}/realms/${KEYCLOAK_REALM}
-        OIDC_JWKS_URL: http://keycloak:8080/realms/${KEYCLOAK_REALM}/protocol/openid-connect/certs
-        OIDC_CLIENT_ID: ${KEYCLOAK_CLIENT_ID}
-        SLOT_STEP_MIN: ${SLOT_STEP_MIN}
-      ports:
-        - "8000:8000"
-      depends_on:
-        db:
-          condition: service_healthy
-        redis:
-          condition: service_healthy
-        flyway:
-          condition: service_completed_successfully
-
-  # Pruebas automatizadas:
-  db_test:
-    image: postgres:16
-    container_name: medicitas_test
-    profiles: ["test"]
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: runtime
+    deploy:
+      replicas: ${APP_REPLICAS:-2}
     environment:
-      POSTGRES_USER: ${DB_USER}
-      POSTGRES_PASSWORD: ${DB_PASSWORD}
-      POSTGRES_DB: ${DB_NAME}_test
-    ports:
-      - "5434:5432"
-    tmpfs:
-      - /var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}_test"]
-      interval: 5s
-      timeout: 3s
-      retries: 10
-    
-  flyway_test:
-    image: flyway/flyway:latest
-    profiles: ["test"]
-    depends_on:
-      db_test:
-        condition: service_healthy
-    command:
-      - -url=jdbc:postgresql://db_test:5432/${DB_NAME}_test
-      - -user=${DB_USER}
-      - -password=${DB_PASSWORD}
-      - -baselineOnMigrate=true
-      - migrate
-    volumes:
-      - "./Base de datos/Tests:/flyway/sql"
-
-  app_test:
-    build: ./Backend
-    profiles: ["test"]
-    environment:
-      DATABASE_URL: postgresql://${DB_USER}:${DB_PASSWORD}@db_test:5432/${DB_NAME}_test
-      REDIS_URL: redis://redis:6379/1
+      DATABASE_URL: postgresql://medicitas_app:${MEDICITAS_APP_PASSWORD}@db:${DB_PORT}/${DB_NAME}
+      REDIS_URL: redis://redis:6379/0
       CACHE_TTL_SECONDS: ${CACHE_TTL_SECONDS}
-      TEST_KEYCLOAK_TOKEN_URL: http://keycloak:8080/realms/${KEYCLOAK_REALM}/protocol/openid-connect/token
-      OIDC_ISSUER: ${KEYCLOAK_PUBLIC_URL}/realms/${KEYCLOAK_REALM}
+      KEYCLOAK_REALM: ${KEYCLOAK_REALM}
+      KEYCLOAK_INTERNAL_TOKEN_URL: http://keycloak:8080/realms/${KEYCLOAK_REALM}/protocol/openid-connect/token
+      # El emisor del token es el que publica Keycloak (KC_HOSTNAME); las llaves se leen por la red interna.
+      OIDC_ISSUER: ${KEYCLOAK_PUBLIC_URL:-http://localhost}/realms/${KEYCLOAK_REALM}
       OIDC_JWKS_URL: http://keycloak:8080/realms/${KEYCLOAK_REALM}/protocol/openid-connect/certs
       OIDC_CLIENT_ID: ${KEYCLOAK_CLIENT_ID}
+      OIDC_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:-}
       SLOT_STEP_MIN: ${SLOT_STEP_MIN}
-    ports:
-      - "8001:8000"
     depends_on:
-      db_test:
+      db:
         condition: service_healthy
       redis:
         condition: service_healthy
-      flyway_test:
+      flyway:
         condition: service_completed_successfully
+
+  gateway:
+    image: nginx:1.27-alpine
+    container_name: medicitas_gateway
+    ports:
+      - "${GATEWAY_PORT:-80}:80"
+    volumes:
+      - ./infra/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - app
+      - keycloak
+      - superset
+
+  # Analisis:
+  etl-worker:
+    build: ./analytics
+    image: medicitas-analytics:4.3.0
+    container_name: medicitas_etl_runner
+    entrypoint: ["tail", "-f", "/dev/null"]
+    environment:
+      DB_HOST: db
+      DB_NAME: ${DB_NAME}
+      DB_PORT: ${DB_PORT}
+      ETL_DB_PASSWORD: ${ETL_DB_PASSWORD}
+      DATOS_DIR: /datos
+      DW_DATABASE: ${DW_DATABASE:-medicitas_dw}
+      HIVE_METASTORE_URI: ${HIVE_METASTORE_URL}
+    volumes:
+      - etl_datos:/datos
+    depends_on:
+      flyway:
+        condition: service_completed_successfully
+
+  # Crea el warehouse vacio (base y tablas en el metastore) para que Superset
+  # pueda importar sus datasets aunque todavia no haya datos.
+  warehouse_init:
+    image: medicitas-analytics:4.3.0
+    command: ["python", "load.py"]
+    environment:
+      DB_HOST: db
+      DB_NAME: ${DB_NAME}
+      DB_PORT: ${DB_PORT}
+      ETL_DB_PASSWORD: ${ETL_DB_PASSWORD}
+      DATOS_DIR: /datos
+      DW_DATABASE: ${DW_DATABASE:-medicitas_dw}
+      HIVE_METASTORE_URI: ${HIVE_METASTORE_URL}
+    volumes:
+      - etl_datos:/datos
+    depends_on:
+      etl-worker:
+        condition: service_started
+      hive_metastore:
+        condition: service_healthy
+    restart: "no"
+
+  airflow:
+    image: apache/airflow:2.10.3-python3.11
+    container_name: medicitas_airflow
+    user: root
+    environment:
+      AIRFLOW__CORE__EXECUTOR: SequentialExecutor
+      AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+      AIRFLOW__WEBSERVER__SECRET_KEY: ${AIRFLOW_SECRET_KEY}
+      AIRFLOW_ADMIN_USER: ${AIRFLOW_ADMIN_USER:-admin}
+      AIRFLOW_ADMIN_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD:-admin}
+    command: >
+      bash -c '
+      if [ ! -f /usr/local/bin/docker ]; then
+        curl -fsSL https://download.docker.com/linux/static/stable/x86_64/docker-27.3.1.tgz | tar -xz --strip-components=1 -C /usr/local/bin docker/docker;
+      fi &&
+      airflow db migrate &&
+      (airflow users create --username "$${AIRFLOW_ADMIN_USER}" --password "$${AIRFLOW_ADMIN_PASSWORD}" --firstname Admin --lastname MediCitas --role Admin --email admin@medicitas.local ||
+      airflow users reset-password --username "$${AIRFLOW_ADMIN_USER}" --password "$${AIRFLOW_ADMIN_PASSWORD}") &&
+      (
+        until airflow dags list 2>/dev/null | grep -q "medicitas_etl_diario"; do
+          sleep 3
+        done
+        airflow dags unpause medicitas_etl_diario
+        airflow dags trigger medicitas_etl_diario
+      ) &
+      exec airflow standalone
+      '
+    ports:
+      - "${AIRFLOW_PORT:-8082}:8080"
+    volumes:
+      - ./analytics/dags:/opt/airflow/dags
+      - etl_datos:/datos
+      - /var/run/docker.sock:/var/run/docker.sock
+    depends_on:
+      etl-worker:
+        condition: service_started
+      warehouse_init:
+        condition: service_completed_successfully
+
+  # Catalogo del warehouse (Hive Metastore).
+  metastore_db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${METASTORE_USER}
+      POSTGRES_PASSWORD: ${METASTORE_DB_PASSWORD}
+      POSTGRES_DB: ${METASTORE_DB_NAME}
+    volumes:
+      - metastore_dbdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${METASTORE_USER} -d ${METASTORE_DB_NAME}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  hive_metastore:
+    build: ./infra/hive
+    user: root  # puede crear carpetas en /datos/warehouse
+    environment:
+      SERVICE_NAME: metastore
+      DB_DRIVER: postgres
+      IS_RESUME: "true"
+      METASTORE_USER: ${METASTORE_USER}
+      METASTORE_DB_NAME: ${METASTORE_DB_NAME}
+      METASTORE_DB_PASSWORD: ${METASTORE_DB_PASSWORD}
+    entrypoint:
+      - bash
+      - -c
+      - >
+        sed -e "s|__METASTORE_USER__|$$METASTORE_USER|"
+        -e "s|__METASTORE_DB_NAME__|$$METASTORE_DB_NAME|"
+        -e "s|__METASTORE_DB_PASSWORD__|$$METASTORE_DB_PASSWORD|"
+        /opt/hive/conf/hive-site.xml.tpl > /opt/hive/conf/hive-site.xml &&
+        (schematool -dbType postgres -info > /dev/null 2>&1 || schematool -dbType postgres -initSchema) &&
+        exec /entrypoint.sh
+    volumes:
+      - etl_datos:/datos
+    depends_on:
+      metastore_db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/9083'"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 40s
+    networks:
+      default:
+        aliases:
+          - hive-metastore
+
+  # Endpoint JDBC/ODBC para Superset y otros clientes SQL.
+  spark-thrift-server:
+    image: medicitas-analytics:4.3.0
+    container_name: medicitas_spark_thrift_server
+    entrypoint: ["/opt/medicitas/bin/start-thrift-server.sh"]
+    environment:
+      DATOS_DIR: /datos
+      HIVE_METASTORE_URI: ${HIVE_METASTORE_URL}
+      SPARK_MASTER: local[2]
+      SPARK_THRIFT_BIND_HOST: 0.0.0.0
+      SPARK_THRIFT_PORT: 10000
+    volumes:
+      - etl_datos:/datos
+    ports:
+      - "127.0.0.1:${SPARK_THRIFT_PORT:-10000}:10000"
+    depends_on:
+      hive_metastore:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/10000'"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+
+  # BI: Superset consulta el warehouse uniquement por Spark Thrift Server.
+  superset_db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${SUPERSET_DB_USER}
+      POSTGRES_PASSWORD: ${SUPERSET_DB_PASSWORD}
+      POSTGRES_DB: ${SUPERSET_DB_NAME}
+    volumes:
+      - superset_dbdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${SUPERSET_DB_USER} -d ${SUPERSET_DB_NAME}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  superset_init:
+    build: ./infra/superset
+    image: medicitas-superset:6.1.0
+    environment: *superset-environment
+    command: ["bash", "-c", "superset db upgrade && superset init"]
+    depends_on:
+      superset_db:
+        condition: service_healthy
+    restart: "no"
+
+  superset_bootstrap:
+    build: ./infra/superset
+    image: medicitas-superset:6.1.0
+    environment: *superset-environment
+    command: ["python", "/app/medicitas/bootstrap.py"]
+    volumes:
+      - ./analytics/sql/indicadores:/app/medicitas/sql/indicadores:ro
+    depends_on:
+      superset_init:
+        condition: service_completed_successfully
+      warehouse_init:
+        condition: service_completed_successfully
+      spark-thrift-server:
+        condition: service_healthy
+    restart: "no"
+
+  superset:
+    build: ./infra/superset
+    image: medicitas-superset:6.1.0
+    environment: *superset-environment
+    volumes:
+      - superset_data:/app/superset_home
+    depends_on:
+      superset_bootstrap:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8088/superset/health', timeout=5)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
 
 volumes:
   MediCitasData:
+  etl_datos:
+  metastore_dbdata:
+  superset_dbdata:
+  superset_data:
