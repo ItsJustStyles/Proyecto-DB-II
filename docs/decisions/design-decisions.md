@@ -32,17 +32,6 @@ Se compararon cuatro estrategias: base de datos por clínica, esquema por clíni
 
 > La guarda de `tenancy.py` es una barrera contra el olvido, no un analizador semántico de SQL. Por eso la complementan las demás capas.
 
-#### ¿Se utiliza Row-Level Security (RLS)?
-
-**No.** El proyecto no define políticas RLS (`ENABLE ROW LEVEL SECURITY` / `CREATE POLICY`) en ninguna tabla. Se evaluó y se descartó (ver la comparación anterior) por la complejidad de fijar la clínica de la sesión en cada transacción y de mantener políticas por tabla.
-
-Consecuencias que se asumen de forma explícita:
-
-- **El motor no filtra filas por clínica.** La separación entre clínicas la garantiza la aplicación, que toma `clinica_id` de la identidad validada e inyecta el filtro en toda consulta de negocio. El motor aporta únicamente las claves foráneas compuestas y los privilegios por rol y por columna.
-- **Los roles de base de datos limitan tablas y columnas, no filas.** Por ejemplo, `db_profesional` puede leer `cita`, pero el motor no impide que lea citas de otro profesional de su misma clínica.
-- **"Solo los propios" del profesional** (horarios, bloqueos, desenlace y notas de citas propias) se aplica en la capa de acceso (`exigir_profesional_propio`, `mi_profesional_id`), no en el motor.
-- **Riesgo residual:** un error en la capa de acceso podría exponer datos. Se mitiga con la guarda de `Tx`, las claves foráneas compuestas y las pruebas de fuga de [§14.4 b](../testing/README.md#b-pruebas-de-aislamiento-i5).
-
 ### 10.2 Transacciones y concurrencia
 
 | Aspecto | Decisión |
